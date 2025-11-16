@@ -1,0 +1,103 @@
+{
+  "appName": "Lingo Bingo",
+  "appTagline": "Turn any webpage into language practice",
+
+  "pageImport": {
+    "title": "Page Import",
+    "useCurrentPage": "Use Current Page",
+    "extracting": "Extracting...",
+    "sourceLanguage": "Source Language",
+    "detected": "Detected",
+    "auto": "Auto",
+    "editContent": "Edit Content",
+    "saveContent": "Save Content",
+    "contentSaved": "Content saved!",
+    "noContent": "No content extracted yet",
+    "extractSuccess": "Page content extracted successfully!",
+    "extractError": "Failed to extract page content"
+  },
+
+  "languageSettings": {
+    "title": "Language Settings",
+    "targetLanguage": "Target Language",
+    "targetLanguageHint": "Language for exercises",
+    "instructionLanguage": "Instruction Language",
+    "instructionLanguageHint": "Language for explanations",
+    "difficulty": "Difficulty Level",
+    "difficultyLevels": {
+      "A1": "A1 - Beginner",
+      "A2": "A2 - Elementary",
+      "B1": "B1 - Intermediate",
+      "B2": "B2 - Upper Intermediate",
+      "C1": "C1 - Advanced",
+      "C2": "C2 - Mastery"
+    }
+  },
+
+  "activities": {
+    "title": "Learning Activities",
+    "generating": "Generating...",
+    "keywordDrill": "Keyword Drill",
+    "paraphrasing": "Paraphrasing",
+    "synonymMatching": "Synonym Matching",
+    "antonymMatching": "Antonym Matching",
+    "wordFamilyGrouping": "Word Family Grouping",
+    "oneSentenceSummary": "One-Sentence Summary",
+    "creativeSentence": "Creative Sentence Formation",
+    "microStory": "Micro Story Writing",
+    "trueFalse": "True or False Quiz",
+    "guidedSentence": "Guided Sentence Construction",
+    "fillInBlank": "Fill-in-the-Blank (Grammar)",
+    "dialogueCompletion": "Dialogue Completion",
+    "clozeTest": "Cloze Test",
+    "errorCorrection": "Error Identification & Correction"
+  },
+
+  "savedArticles": {
+    "title": "Saved Articles",
+    "noItems": "No saved articles yet",
+    "load": "Load",
+    "delete": "Delete",
+    "confirmDelete": "Delete this article?"
+  },
+
+  "settings": {
+    "title": "Settings",
+    "apiKey": "API Key",
+    "apiKeyPlaceholder": "Enter your OpenAI API key",
+    "saveSettings": "Save Settings",
+    "settingsSaved": "Settings saved!"
+  },
+
+  "exercise": {
+    "title": "Exercise",
+    "prompt": "Instructions",
+    "items": "Exercise Items",
+    "checkAnswers": "Check Answers",
+    "showAnswers": "Show Answers",
+    "hideAnswers": "Hide Answers",
+    "explanation": "Explanation",
+    "tryAgain": "Try Again",
+    "newExercise": "New Exercise",
+    "close": "Close"
+  },
+
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit"
+  },
+
+  "errors": {
+    "noApiKey": "Please set your API key in Settings",
+    "noContent": "Please extract page content first",
+    "apiError": "API request failed",
+    "networkError": "Network error. Please try again."
+  }
+}

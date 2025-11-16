@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lingo Bingo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="app-title" data-i18n="appName">Lingo Bingo</h1>
+      </div>
+      <div class="header-right">
+        <button id="uiLanguageToggle" class="btn-icon" title="Toggle Language">
+          <span id="currentLang">EN</span>
+        </button>
+        <button id="settingsBtn" class="btn-icon" title="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Page Import Section -->
+      <section class="section" id="pageImportSection">
+        <h2 class="section-title" data-i18n="pageImport.title">Page Import</h2>
+        <button id="useCurrentPageBtn" class="btn btn-primary btn-full">
+          <span data-i18n="pageImport.useCurrentPage">Use Current Page</span>
+        </button>
+
+        <div id="contentInfo" class="content-info hidden">
+          <div class="info-row">
+            <label data-i18n="pageImport.sourceLanguage">Source Language:</label>
+            <div class="source-lang-display">
+              <span id="detectedLang">-</span>
+              <select id="sourceLanguageSelect" class="select-small">
+                <option value="auto" data-i18n="pageImport.auto">Auto</option>
+              </select>
+            </div>
+          </div>
+          <div class="content-preview">
+            <div class="preview-header">
+              <strong id="contentTitle">-</strong>
+              <button id="editContentBtn" class="btn-small" data-i18n="pageImport.editContent">Edit</button>
+            </div>
+            <div id="contentPreview" class="preview-text">-</div>
+          </div>
+          <button id="saveContentBtn" class="btn btn-secondary btn-full">
+            <span data-i18n="pageImport.saveContent">Save Content</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Language Settings Section -->
+      <section class="section" id="languageSettingsSection">
+        <h2 class="section-title" data-i18n="languageSettings.title">Language Settings</h2>
+
+        <div class="form-group">
+          <label for="targetLanguage" data-i18n="languageSettings.targetLanguage">Target Language</label>
+          <select id="targetLanguage" class="select">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="it">Italiano</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="th">ไทย</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
+          <small class="hint" data-i18n="languageSettings.targetLanguageHint">Language for exercises</small>
+        </div>
+
+        <div class="form-group">
+          <label for="instructionLanguage" data-i18n="languageSettings.instructionLanguage">Instruction Language</label>
+          <select id="instructionLanguage" class="select">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="it">Italiano</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="th">ไทย</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
+          <small class="hint" data-i18n="languageSettings.instructionLanguageHint">Language for explanations</small>
+        </div>
+
+        <div class="form-group">
+          <label for="difficulty" data-i18n="languageSettings.difficulty">Difficulty Level</label>
+          <select id="difficulty" class="select">
+            <option value="A1" data-i18n="languageSettings.difficultyLevels.A1">A1 - Beginner</option>
+            <option value="A2" data-i18n="languageSettings.difficultyLevels.A2">A2 - Elementary</option>
+            <option value="B1" data-i18n="languageSettings.difficultyLevels.B1">B1 - Intermediate</option>
+            <option value="B2" data-i18n="languageSettings.difficultyLevels.B2">B2 - Upper Intermediate</option>
+            <option value="C1" data-i18n="languageSettings.difficultyLevels.C1">C1 - Advanced</option>
+            <option value="C2" data-i18n="languageSettings.difficultyLevels.C2">C2 - Mastery</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Activities Section -->
+      <section class="section" id="activitiesSection">
+        <h2 class="section-title" data-i18n="activities.title">Learning Activities</h2>
+        <div class="activities-grid" id="activitiesGrid">
+          <!-- Activities will be populated by JavaScript -->
+        </div>
+      </section>
+
+      <!-- Saved Articles Section -->
+      <section class="section" id="savedArticlesSection">
+        <h2 class="section-title" data-i18n="savedArticles.title">Saved Articles</h2>
+        <div id="savedArticlesList" class="saved-articles-list">
+          <p class="no-items" data-i18n="savedArticles.noItems">No saved articles yet</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 data-i18n="settings.title">Settings</h2>
+          <button id="closeSettingsBtn" class="btn-icon">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="apiKeyInput" data-i18n="settings.apiKey">API Key</label>
+            <input type="password" id="apiKeyInput" class="input" data-i18n-placeholder="settings.apiKeyPlaceholder" placeholder="Enter your OpenAI API key">
+          </div>
+          <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="settings.saveSettings">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exercise Modal -->
+    <div id="exerciseModal" class="modal hidden">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2 id="exerciseTitle" data-i18n="exercise.title">Exercise</h2>
+          <button id="closeExerciseBtn" class="btn-icon">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="exerciseLoading" class="loading">
+            <div class="spinner"></div>
+            <span data-i18n="activities.generating">Generating...</span>
+          </div>
+          <div id="exerciseContent" class="hidden">
+            <div id="exerciseInstructions" class="exercise-instructions"></div>
+            <div id="exerciseItems" class="exercise-items"></div>
+            <div id="exerciseTips" class="exercise-tips"></div>
+            <div class="exercise-actions">
+              <button id="showAnswersBtn" class="btn btn-secondary" data-i18n="exercise.showAnswers">Show Answers</button>
+              <button id="newExerciseBtn" class="btn btn-primary" data-i18n="exercise.newExercise">New Exercise</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Editor Modal -->
+    <div id="editorModal" class="modal hidden">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2 data-i18n="pageImport.editContent">Edit Content</h2>
+          <button id="closeEditorBtn" class="btn-icon">&times;</button>
+        </div>
+        <div class="modal-body">
+          <textarea id="contentEditor" class="textarea-full"></textarea>
+          <div class="modal-actions">
+            <button id="cancelEditBtn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+            <button id="saveEditBtn" class="btn btn-primary" data-i18n="common.save">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="main.js" type="module"></script>
+</body>
+</html>

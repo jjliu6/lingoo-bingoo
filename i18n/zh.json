@@ -1,0 +1,103 @@
+{
+  "appName": "Lingo Bingo",
+  "appTagline": "将任何网页转化为语言练习",
+
+  "pageImport": {
+    "title": "页面导入",
+    "useCurrentPage": "使用当前页面",
+    "extracting": "正在提取...",
+    "sourceLanguage": "源语言",
+    "detected": "已检测",
+    "auto": "自动",
+    "editContent": "编辑内容",
+    "saveContent": "保存内容",
+    "contentSaved": "内容已保存！",
+    "noContent": "尚未提取内容",
+    "extractSuccess": "页面内容提取成功！",
+    "extractError": "提取页面内容失败"
+  },
+
+  "languageSettings": {
+    "title": "语言设置",
+    "targetLanguage": "目标语言",
+    "targetLanguageHint": "练习使用的语言",
+    "instructionLanguage": "说明语言",
+    "instructionLanguageHint": "解释使用的语言",
+    "difficulty": "难度级别",
+    "difficultyLevels": {
+      "A1": "A1 - 入门级",
+      "A2": "A2 - 初级",
+      "B1": "B1 - 中级",
+      "B2": "B2 - 中高级",
+      "C1": "C1 - 高级",
+      "C2": "C2 - 精通级"
+    }
+  },
+
+  "activities": {
+    "title": "学习活动",
+    "generating": "正在生成...",
+    "keywordDrill": "关键词练习",
+    "paraphrasing": "句子改写",
+    "synonymMatching": "同义词匹配",
+    "antonymMatching": "反义词匹配",
+    "wordFamilyGrouping": "词族分组",
+    "oneSentenceSummary": "单句总结",
+    "creativeSentence": "创意造句",
+    "microStory": "微型故事写作",
+    "trueFalse": "判断题",
+    "guidedSentence": "引导造句",
+    "fillInBlank": "语法填空",
+    "dialogueCompletion": "对话补全",
+    "clozeTest": "完形填空",
+    "errorCorrection": "错误识别与修改"
+  },
+
+  "savedArticles": {
+    "title": "已保存文章",
+    "noItems": "暂无已保存文章",
+    "load": "加载",
+    "delete": "删除",
+    "confirmDelete": "确定删除这篇文章？"
+  },
+
+  "settings": {
+    "title": "设置",
+    "apiKey": "API 密钥",
+    "apiKeyPlaceholder": "输入您的 OpenAI API 密钥",
+    "saveSettings": "保存设置",
+    "settingsSaved": "设置已保存！"
+  },
+
+  "exercise": {
+    "title": "练习",
+    "prompt": "说明",
+    "items": "练习题目",
+    "checkAnswers": "检查答案",
+    "showAnswers": "显示答案",
+    "hideAnswers": "隐藏答案",
+    "explanation": "解释",
+    "tryAgain": "重试",
+    "newExercise": "新练习",
+    "close": "关闭"
+  },
+
+  "common": {
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功",
+    "cancel": "取消",
+    "save": "保存",
+    "close": "关闭",
+    "back": "返回",
+    "next": "下一步",
+    "submit": "提交"
+  },
+
+  "errors": {
+    "noApiKey": "请在设置中配置 API 密钥",
+    "noContent": "请先提取页面内容",
+    "apiError": "API 请求失败",
+    "networkError": "网络错误，请重试"
+  }
+}

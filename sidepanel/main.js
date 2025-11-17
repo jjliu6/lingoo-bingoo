@@ -1,4 +1,4 @@
-// Lingo Bingo - Compact Chat-Based UI
+// Lingo Bingo - Carousel-Based UI with Chat Input
 import { detectLanguage, getSupportedLanguages } from '../utils/languageDetection.js';
 import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings } from '../storage/storage.js';
 import { generateActivity, getActivityTypes } from '../api/llm.js';
@@ -8,15 +8,21 @@ let currentContent = null;
 let currentSettings = null;
 let translations = {};
 let customActivities = [];
+let allActivities = [];
+let carouselIndex = 0;
+let selectedActivity = null;
+const ACTIVITIES_PER_PAGE = 4;
 
 // Initialize the application
 async function init() {
   await loadSettings();
   await loadTranslations(currentSettings.uiLanguage);
   await loadCustomActivities();
-  populateActivityDropdown();
+  buildActivityList();
+  renderCarousel();
   setupEventListeners();
   updateUILanguageButton();
+  await loadSavedArticles();
 }
 
 // Load settings from storage
@@ -65,7 +71,8 @@ async function loadCustomActivities() {
 async function saveCustomActivities() {
   await chrome.storage.local.set({ customActivities });
   renderCustomActivitiesList();
-  populateActivityDropdown();
+  buildActivityList();
+  renderCarousel();
 }
 
 // Render custom activities list in settings
@@ -97,222 +104,70 @@ async function deleteCustomActivity(index) {
   showToast('Activity deleted', 'success');
 }
 
-// Populate activity dropdown
-function populateActivityDropdown() {
-  const select = document.getElementById('activitySelect');
+// Build combined activity list
+function buildActivityList() {
   const builtInActivities = getActivityTypes();
+  allActivities = [
+    ...builtInActivities.map(a => ({ ...a, type: 'builtin' })),
+    ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt }))
+  ];
+}
 
-  // Clear existing options except first
-  select.innerHTML = '<option value="">Select activity...</option>';
+// Render carousel
+function renderCarousel() {
+  const track = document.getElementById('carouselTrack');
+  const indicator = document.getElementById('carouselIndicator');
 
-  // Add built-in activities
-  const builtInGroup = document.createElement('optgroup');
-  builtInGroup.label = 'Built-in Activities';
+  // Get activities for current page
+  const start = carouselIndex * ACTIVITIES_PER_PAGE;
+  const pageActivities = allActivities.slice(start, start + ACTIVITIES_PER_PAGE);
 
-  builtInActivities.forEach(activity => {
-    const option = document.createElement('option');
-    option.value = activity.id;
-    option.textContent = activity.name;
-    builtInGroup.appendChild(option);
+  // Render activity buttons
+  track.innerHTML = '';
+  pageActivities.forEach(activity => {
+    const btn = document.createElement('button');
+    btn.className = 'activity-btn';
+    if (selectedActivity === activity.id) {
+      btn.classList.add('selected');
+    }
+    if (!currentContent) {
+      btn.disabled = true;
+    }
+    btn.textContent = activity.name;
+    btn.title = activity.name;
+    btn.addEventListener('click', () => handleActivityClick(activity));
+    track.appendChild(btn);
   });
-  select.appendChild(builtInGroup);
 
-  // Add custom activities if any
-  if (customActivities.length > 0) {
-    const customGroup = document.createElement('optgroup');
-    customGroup.label = 'Custom Activities';
+  // Fill empty slots if less than 4
+  for (let i = pageActivities.length; i < ACTIVITIES_PER_PAGE; i++) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'activity-btn';
+    placeholder.style.visibility = 'hidden';
+    track.appendChild(placeholder);
+  }
 
-    customActivities.forEach((activity, index) => {
-      const option = document.createElement('option');
-      option.value = `custom_${index}`;
-      option.textContent = activity.name;
-      customGroup.appendChild(option);
+  // Render indicator dots
+  const totalPages = Math.ceil(allActivities.length / ACTIVITIES_PER_PAGE);
+  indicator.innerHTML = '';
+  for (let i = 0; i < totalPages; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'carousel-dot';
+    if (i === carouselIndex) {
+      dot.classList.add('active');
+    }
+    dot.addEventListener('click', () => {
+      carouselIndex = i;
+      renderCarousel();
     });
-    select.appendChild(customGroup);
-  }
-
-  updateGenerateButton();
-}
-
-// Update generate button state
-function updateGenerateButton() {
-  const btn = document.getElementById('generateBtn');
-  const select = document.getElementById('activitySelect');
-  btn.disabled = !currentContent || !select.value;
-}
-
-// Update UI language button text
-function updateUILanguageButton() {
-  const langBtn = document.getElementById('currentLang');
-  if (currentSettings.uiLanguage === 'en') {
-    langBtn.innerHTML = '<span class="active">EN</span>/中文';
-  } else {
-    langBtn.innerHTML = 'EN/<span class="active">中文</span>';
+    indicator.appendChild(dot);
   }
 }
 
-// Setup event listeners
-function setupEventListeners() {
-  // UI Language Toggle
-  document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
-
-  // Settings Modal
-  document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
-  document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
-  document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
-
-  // Saved Articles Modal
-  document.getElementById('savedArticlesBtn').addEventListener('click', openSavedArticlesModal);
-  document.getElementById('closeSavedArticlesBtn').addEventListener('click', () => closeModal('savedArticlesModal'));
-
-  // Add Custom Activity Modal
-  document.getElementById('addCustomActivityBtn').addEventListener('click', () => openModal('addActivityModal'));
-  document.getElementById('closeAddActivityBtn').addEventListener('click', () => closeModal('addActivityModal'));
-  document.getElementById('saveCustomActivityBtn').addEventListener('click', saveCustomActivity);
-
-  // Content Editor Modal
-  document.getElementById('closeEditorBtn').addEventListener('click', () => closeModal('editorModal'));
-  document.getElementById('cancelEditBtn').addEventListener('click', () => closeModal('editorModal'));
-  document.getElementById('saveEditBtn').addEventListener('click', saveContentEdit);
-
-  // Page Import
-  document.getElementById('useCurrentPageBtn').addEventListener('click', extractCurrentPage);
-  document.getElementById('useSelectedTextBtn').addEventListener('click', extractSelectedText);
-
-  // Activity Selection
-  document.getElementById('activitySelect').addEventListener('change', updateGenerateButton);
-  document.getElementById('generateBtn').addEventListener('click', handleGenerate);
-
-  // Settings changes
-  document.getElementById('targetLanguage').addEventListener('change', (e) => {
-    currentSettings.targetLanguage = e.target.value;
-    updateSettings({ targetLanguage: e.target.value });
-  });
-
-  document.getElementById('instructionLanguage').addEventListener('change', (e) => {
-    currentSettings.instructionLanguage = e.target.value;
-    updateSettings({ instructionLanguage: e.target.value });
-  });
-
-  document.getElementById('difficulty').addEventListener('change', (e) => {
-    currentSettings.difficulty = e.target.value;
-    updateSettings({ difficulty: e.target.value });
-  });
-}
-
-// Toggle UI language
-async function toggleUILanguage() {
-  const newLang = currentSettings.uiLanguage === 'en' ? 'zh' : 'en';
-  currentSettings.uiLanguage = newLang;
-  await updateSettings({ uiLanguage: newLang });
-  await loadTranslations(newLang);
-  updateUILanguageButton();
-  showToast(newLang === 'en' ? 'Switched to English' : '已切换到中文');
-}
-
-// Modal helpers
-function openModal(modalId) {
-  document.getElementById(modalId).classList.remove('hidden');
-}
-
-function closeModal(modalId) {
-  document.getElementById(modalId).classList.add('hidden');
-}
-
-// Extract current page content
-async function extractCurrentPage() {
-  const btn = document.getElementById('useCurrentPageBtn');
-  const status = document.getElementById('contentStatus');
-
-  btn.disabled = true;
-  status.textContent = 'Extracting...';
-  status.classList.remove('has-content');
-
-  try {
-    const result = await chrome.runtime.sendMessage({ action: 'extractPageContent' });
-
-    if (result.error) {
-      throw new Error(result.error);
-    }
-
-    const langResult = detectLanguage(result.content);
-    result.sourceLanguage = langResult.language;
-
-    currentContent = result;
-
-    const wordCount = result.content.split(/\s+/).length;
-    status.textContent = `${wordCount} words (${langResult.name})`;
-    status.classList.add('has-content');
-
-    updateGenerateButton();
-    showToast('Page content imported', 'success');
-  } catch (error) {
-    console.error('Error extracting page:', error);
-    status.textContent = 'Extraction failed';
-    showToast(`Error: ${error.message}`, 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// Extract selected text
-async function extractSelectedText() {
-  const btn = document.getElementById('useSelectedTextBtn');
-  const status = document.getElementById('contentStatus');
-
-  btn.disabled = true;
-  status.textContent = 'Getting selection...';
-  status.classList.remove('has-content');
-
-  try {
-    const result = await chrome.runtime.sendMessage({ action: 'getSelectedText' });
-
-    if (result.error) {
-      throw new Error(result.error);
-    }
-
-    if (!result.selectedText || result.selectedText.trim().length === 0) {
-      showToast('No text selected on page', 'error');
-      status.textContent = 'No content';
-      return;
-    }
-
-    const langResult = detectLanguage(result.selectedText);
-
-    currentContent = {
-      title: result.title || 'Selected Text',
-      url: result.url || '',
-      content: result.selectedText.trim(),
-      sourceLanguage: langResult.language
-    };
-
-    const wordCount = currentContent.content.split(/\s+/).length;
-    status.textContent = `${wordCount} words (${langResult.name})`;
-    status.classList.add('has-content');
-
-    updateGenerateButton();
-    showToast('Selected text imported', 'success');
-  } catch (error) {
-    console.error('Error extracting selected text:', error);
-    status.textContent = 'Selection failed';
-    showToast(`Error: ${error.message}`, 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// Handle generate button click
-async function handleGenerate() {
-  const select = document.getElementById('activitySelect');
-  const activityValue = select.value;
-
+// Handle activity button click
+async function handleActivityClick(activity) {
   if (!currentContent) {
     showToast('Import content first', 'error');
-    return;
-  }
-
-  if (!activityValue) {
-    showToast('Select an activity', 'error');
     return;
   }
 
@@ -322,22 +177,20 @@ async function handleGenerate() {
     return;
   }
 
-  // Add loading message to chat
-  addChatMessage('loading', '<div class="spinner-small"></div> Generating exercise...');
+  selectedActivity = activity.id;
+  renderCarousel();
+
+  // Generate exercise immediately
+  addChatMessage('loading', '<div class="spinner-small"></div> Generating ' + activity.name + '...');
 
   try {
     let exercise;
 
-    if (activityValue.startsWith('custom_')) {
-      // Custom activity
-      const index = parseInt(activityValue.replace('custom_', ''));
-      const customActivity = customActivities[index];
-
-      exercise = await generateCustomActivity(customActivity);
+    if (activity.type === 'custom') {
+      exercise = await generateCustomActivity(activity);
     } else {
-      // Built-in activity
       exercise = await generateActivity({
-        activityType: activityValue,
+        activityType: activity.id,
         content: currentContent.content,
         sourceLanguage: currentContent.sourceLanguage,
         targetLanguage: currentSettings.targetLanguage,
@@ -347,10 +200,7 @@ async function handleGenerate() {
       });
     }
 
-    // Remove loading message
     removeLastChatMessage();
-
-    // Display exercise in chat
     displayExerciseInChat(exercise);
 
   } catch (error) {
@@ -441,6 +291,268 @@ Generate the exercise in this exact JSON format:
   return JSON.parse(cleanedContent.trim());
 }
 
+// Update UI language button text
+function updateUILanguageButton() {
+  const langBtn = document.getElementById('currentLang');
+  if (currentSettings.uiLanguage === 'en') {
+    langBtn.innerHTML = '<span class="active">EN</span>/中文';
+  } else {
+    langBtn.innerHTML = 'EN/<span class="active">中文</span>';
+  }
+}
+
+// Setup event listeners
+function setupEventListeners() {
+  // UI Language Toggle
+  document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
+
+  // Settings Modal
+  document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
+  document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
+
+  // Add Custom Activity Modal
+  document.getElementById('addCustomActivityBtn').addEventListener('click', () => openModal('addActivityModal'));
+  document.getElementById('closeAddActivityBtn').addEventListener('click', () => closeModal('addActivityModal'));
+  document.getElementById('saveCustomActivityBtn').addEventListener('click', saveCustomActivityHandler);
+
+  // Content Editor Modal
+  document.getElementById('closeEditorBtn').addEventListener('click', () => closeModal('editorModal'));
+  document.getElementById('cancelEditBtn').addEventListener('click', () => closeModal('editorModal'));
+  document.getElementById('saveEditBtn').addEventListener('click', saveContentEdit);
+
+  // Page Import
+  document.getElementById('useCurrentPageBtn').addEventListener('click', extractCurrentPage);
+  document.getElementById('useSelectedTextBtn').addEventListener('click', extractSelectedText);
+
+  // Carousel Navigation
+  document.getElementById('carouselPrev').addEventListener('click', () => {
+    const totalPages = Math.ceil(allActivities.length / ACTIVITIES_PER_PAGE);
+    carouselIndex = (carouselIndex - 1 + totalPages) % totalPages;
+    renderCarousel();
+  });
+
+  document.getElementById('carouselNext').addEventListener('click', () => {
+    const totalPages = Math.ceil(allActivities.length / ACTIVITIES_PER_PAGE);
+    carouselIndex = (carouselIndex + 1) % totalPages;
+    renderCarousel();
+  });
+
+  // Saved Articles Foldable
+  document.getElementById('savedArticlesToggle').addEventListener('click', toggleSavedArticles);
+
+  // Chat Input
+  document.getElementById('chatSendBtn').addEventListener('click', handleChatSend);
+  document.getElementById('chatInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      handleChatSend();
+    }
+  });
+
+  // Settings changes
+  document.getElementById('targetLanguage').addEventListener('change', (e) => {
+    currentSettings.targetLanguage = e.target.value;
+    updateSettings({ targetLanguage: e.target.value });
+  });
+
+  document.getElementById('instructionLanguage').addEventListener('change', (e) => {
+    currentSettings.instructionLanguage = e.target.value;
+    updateSettings({ instructionLanguage: e.target.value });
+  });
+
+  document.getElementById('difficulty').addEventListener('change', (e) => {
+    currentSettings.difficulty = e.target.value;
+    updateSettings({ difficulty: e.target.value });
+  });
+}
+
+// Toggle UI language
+async function toggleUILanguage() {
+  const newLang = currentSettings.uiLanguage === 'en' ? 'zh' : 'en';
+  currentSettings.uiLanguage = newLang;
+  await updateSettings({ uiLanguage: newLang });
+  await loadTranslations(newLang);
+  updateUILanguageButton();
+  showToast(newLang === 'en' ? 'Switched to English' : '已切换到中文');
+}
+
+// Toggle saved articles section
+function toggleSavedArticles() {
+  const section = document.getElementById('savedArticlesSection');
+  const icon = document.getElementById('foldIcon');
+
+  section.classList.toggle('hidden');
+  icon.classList.toggle('open');
+}
+
+// Handle chat send
+async function handleChatSend() {
+  const input = document.getElementById('chatInput');
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  // Add user message to chat
+  addChatMessage('user', message);
+  input.value = '';
+
+  // Check if there's content and API key
+  if (!currentContent) {
+    addChatMessage('system', '<p>Please import content first using "Full Page" or "Selected" buttons.</p>');
+    return;
+  }
+
+  if (!currentSettings.apiKey) {
+    addChatMessage('system', '<p>Please set your Google AI API key in Settings first.</p>');
+    return;
+  }
+
+  // Process the message with AI
+  addChatMessage('loading', '<div class="spinner-small"></div> Thinking...');
+
+  try {
+    const response = await processUserMessage(message);
+    removeLastChatMessage();
+    addChatMessage('system', response);
+  } catch (error) {
+    removeLastChatMessage();
+    addChatMessage('system', `<p style="color: var(--error-color);">Error: ${error.message}</p>`);
+  }
+}
+
+// Process user message with AI
+async function processUserMessage(message) {
+  const prompt = `You are a helpful language learning assistant. The user is learning ${currentSettings.targetLanguage} at ${currentSettings.difficulty} level.
+
+They have imported content in ${currentContent.sourceLanguage}. Help them with their question or request related to language learning.
+
+User's message: "${message}"
+
+Provide a helpful, concise response. If they're asking about vocabulary, grammar, or translations, give clear explanations. If they're submitting an answer, provide feedback.
+
+Keep your response brief and focused. Format in simple HTML (use <p>, <strong>, <ul>, <li> tags as needed).`;
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${currentSettings.apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1024
+        }
+      })
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || 'API request failed');
+  }
+
+  const data = await response.json();
+  const generatedContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!generatedContent) {
+    throw new Error('No response from AI');
+  }
+
+  return generatedContent;
+}
+
+// Modal helpers
+function openModal(modalId) {
+  document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).classList.add('hidden');
+}
+
+// Extract current page content
+async function extractCurrentPage() {
+  const btn = document.getElementById('useCurrentPageBtn');
+  const status = document.getElementById('contentStatus');
+
+  btn.disabled = true;
+  status.textContent = 'Extracting...';
+  status.classList.remove('has-content');
+
+  try {
+    const result = await chrome.runtime.sendMessage({ action: 'extractPageContent' });
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    const langResult = detectLanguage(result.content);
+    result.sourceLanguage = langResult.language;
+
+    currentContent = result;
+
+    const wordCount = result.content.split(/\s+/).length;
+    status.textContent = `${wordCount} words (${langResult.name})`;
+    status.classList.add('has-content');
+
+    renderCarousel(); // Re-enable activity buttons
+    showToast('Page content imported', 'success');
+  } catch (error) {
+    console.error('Error extracting page:', error);
+    status.textContent = 'Extraction failed';
+    showToast(`Error: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Extract selected text
+async function extractSelectedText() {
+  const btn = document.getElementById('useSelectedTextBtn');
+  const status = document.getElementById('contentStatus');
+
+  btn.disabled = true;
+  status.textContent = 'Getting selection...';
+  status.classList.remove('has-content');
+
+  try {
+    const result = await chrome.runtime.sendMessage({ action: 'getSelectedText' });
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    if (!result.selectedText || result.selectedText.trim().length === 0) {
+      showToast('No text selected on page', 'error');
+      status.textContent = 'No content';
+      return;
+    }
+
+    const langResult = detectLanguage(result.selectedText);
+
+    currentContent = {
+      title: result.title || 'Selected Text',
+      url: result.url || '',
+      content: result.selectedText.trim(),
+      sourceLanguage: langResult.language
+    };
+
+    const wordCount = currentContent.content.split(/\s+/).length;
+    status.textContent = `${wordCount} words (${langResult.name})`;
+    status.classList.add('has-content');
+
+    renderCarousel(); // Re-enable activity buttons
+    showToast('Selected text imported', 'success');
+  } catch (error) {
+    console.error('Error extracting selected text:', error);
+    status.textContent = 'Selection failed';
+    showToast(`Error: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // Add message to chat
 function addChatMessage(type, content) {
   const chatMessages = document.getElementById('chatMessages');
@@ -486,7 +598,7 @@ function displayExerciseInChat(exercise) {
         html += `<div class="exercise-item-options">`;
         item.options.forEach((option, optIndex) => {
           const optionLetter = String.fromCharCode(65 + optIndex);
-          html += `<label><input type="radio" name="q${index}"> ${optionLetter}. ${option}</label>`;
+          html += `<label><input type="radio" name="q${Date.now()}_${index}"> ${optionLetter}. ${option}</label>`;
         });
         html += `</div>`;
       }
@@ -509,8 +621,8 @@ function displayExerciseInChat(exercise) {
 
   html += `
     <div class="chat-actions">
-      <button class="btn btn-sm btn-secondary" onclick="toggleAllAnswers(this)">Show Answers</button>
-      <button class="btn btn-sm btn-primary" onclick="saveCurrentContent()">Save Article</button>
+      <button class="btn btn-sm btn-secondary" onclick="window.toggleAllAnswers(this)">Show Answers</button>
+      <button class="btn btn-sm btn-primary" onclick="window.saveCurrentContent()">Save Article</button>
     </div>
   `;
 
@@ -544,6 +656,7 @@ window.saveCurrentContent = async function() {
   try {
     await saveContent(currentContent);
     showToast('Article saved', 'success');
+    await loadSavedArticles();
   } catch (error) {
     console.error('Error saving content:', error);
     showToast('Failed to save', 'error');
@@ -551,7 +664,7 @@ window.saveCurrentContent = async function() {
 };
 
 // Save custom activity
-async function saveCustomActivity() {
+async function saveCustomActivityHandler() {
   const name = document.getElementById('customActivityName').value.trim();
   const prompt = document.getElementById('customActivityPrompt').value.trim();
 
@@ -563,18 +676,11 @@ async function saveCustomActivity() {
   customActivities.push({ name, prompt });
   await saveCustomActivities();
 
-  // Clear form and close modal
   document.getElementById('customActivityName').value = '';
   document.getElementById('customActivityPrompt').value = '';
   closeModal('addActivityModal');
 
   showToast('Custom activity added', 'success');
-}
-
-// Open saved articles modal
-async function openSavedArticlesModal() {
-  await loadSavedArticles();
-  openModal('savedArticlesModal');
 }
 
 // Load saved articles
@@ -608,7 +714,6 @@ async function loadSavedArticles() {
 
     itemEl.querySelector('[data-action="load"]').addEventListener('click', () => {
       loadSavedItem(item);
-      closeModal('savedArticlesModal');
     });
 
     itemEl.querySelector('[data-action="delete"]').addEventListener('click', () => {
@@ -634,7 +739,7 @@ function loadSavedItem(item) {
   status.textContent = `${wordCount} words (${langName})`;
   status.classList.add('has-content');
 
-  updateGenerateButton();
+  renderCarousel(); // Re-enable activity buttons
   showToast('Article loaded', 'success');
 }
 

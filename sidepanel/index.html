@@ -14,11 +14,6 @@
         <h1 class="app-title">Lingo Bingo</h1>
       </div>
       <div class="header-right">
-        <button id="savedArticlesBtn" class="btn-icon" title="Saved Articles">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-          </svg>
-        </button>
         <button id="uiLanguageToggle" class="lang-toggle" title="Toggle Language">
           <span id="currentLang">EN/中文</span>
         </button>
@@ -42,13 +37,28 @@
         </div>
       </section>
 
-      <!-- Compact Activity Selector -->
+      <!-- Activity Carousel -->
       <section class="section-compact">
-        <div class="activity-row">
-          <select id="activitySelect" class="select-activity">
-            <option value="">Select activity...</option>
-          </select>
-          <button id="generateBtn" class="btn btn-primary btn-sm" disabled>Generate</button>
+        <div class="carousel-container">
+          <button id="carouselPrev" class="carousel-btn carousel-prev">‹</button>
+          <div class="carousel-track" id="carouselTrack">
+            <!-- Activity buttons will be populated here -->
+          </div>
+          <button id="carouselNext" class="carousel-btn carousel-next">›</button>
+        </div>
+        <div class="carousel-indicator" id="carouselIndicator"></div>
+      </section>
+
+      <!-- Foldable Saved Articles -->
+      <section class="section-compact">
+        <div class="foldable-header" id="savedArticlesToggle">
+          <span>📚 Saved Articles</span>
+          <span class="fold-icon" id="foldIcon">▼</span>
+        </div>
+        <div class="foldable-content hidden" id="savedArticlesSection">
+          <div id="savedArticlesList" class="saved-articles-list">
+            <p class="no-items">No saved articles yet</p>
+          </div>
         </div>
       </section>
 
@@ -56,14 +66,20 @@
       <section class="chat-container" id="chatContainer">
         <div class="chat-messages" id="chatMessages">
           <div class="chat-welcome">
-            <p>Welcome to Lingo Bingo!</p>
-            <p>1. Import content (Full Page or Selected Text)</p>
-            <p>2. Select an activity and click Generate</p>
-            <p>3. Complete exercises in this chat</p>
+            <p><strong>Welcome to Lingo Bingo!</strong></p>
+            <p>1. Import content (Full Page or Selected)</p>
+            <p>2. Click an activity to generate exercise</p>
+            <p>3. Interact with exercises below</p>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- Chat Input -->
+    <div class="chat-input-container">
+      <input type="text" id="chatInput" class="chat-input" placeholder="Type your answer or ask a question...">
+      <button id="chatSendBtn" class="btn btn-primary btn-sm">Send</button>
+    </div>
 
     <!-- Settings Modal -->
     <div id="settingsModal" class="modal hidden">
@@ -126,21 +142,6 @@
           <hr class="divider">
 
           <button id="saveSettingsBtn" class="btn btn-primary btn-full">Save Settings</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Saved Articles Modal -->
-    <div id="savedArticlesModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>Saved Articles</h2>
-          <button id="closeSavedArticlesBtn" class="btn-icon">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div id="savedArticlesList" class="saved-articles-list">
-            <p class="no-items">No saved articles yet</p>
-          </div>
         </div>
       </div>
     </div>

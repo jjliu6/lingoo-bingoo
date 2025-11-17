@@ -263,9 +263,9 @@ Generate the exercise in this exact JSON format (return ONLY valid JSON, no mark
 }`;
 
   try {
-    // Using Google Gemini API - gemini-pro is the most stable model
+    // Using Google Gemini API - v1 endpoint with gemini-1.5-flash
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: {

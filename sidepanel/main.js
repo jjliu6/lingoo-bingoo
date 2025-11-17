@@ -251,7 +251,7 @@ Generate the exercise in this exact JSON format:
 }`;
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${currentSettings.apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -433,7 +433,7 @@ Provide a helpful, concise response. If they're asking about vocabulary, grammar
 Keep your response brief and focused. Format in simple HTML (use <p>, <strong>, <ul>, <li> tags as needed).`;
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${currentSettings.apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

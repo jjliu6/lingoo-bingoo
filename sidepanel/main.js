@@ -11,7 +11,7 @@ let customActivities = [];
 let allActivities = [];
 let carouselIndex = 0;
 let selectedActivity = null;
-const ACTIVITIES_PER_PAGE = 4;
+const ACTIVITIES_PER_PAGE = 6;
 
 // Initialize the application
 async function init() {

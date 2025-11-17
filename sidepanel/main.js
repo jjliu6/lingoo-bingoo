@@ -1,4 +1,4 @@
-// Lingo Bingo - Side Panel Main JavaScript
+// Lingo Bingo - Compact Chat-Based UI
 import { detectLanguage, getSupportedLanguages } from '../utils/languageDetection.js';
 import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings } from '../storage/storage.js';
 import { generateActivity, getActivityTypes } from '../api/llm.js';
@@ -7,36 +7,16 @@ import { generateActivity, getActivityTypes } from '../api/llm.js';
 let currentContent = null;
 let currentSettings = null;
 let translations = {};
-let currentExercise = null;
-let showingAnswers = false;
-
-// Activity types with their i18n keys
-const ACTIVITY_KEYS = {
-  keywordDrill: 'keywordDrill',
-  paraphrasing: 'paraphrasing',
-  synonymMatching: 'synonymMatching',
-  antonymMatching: 'antonymMatching',
-  wordFamilyGrouping: 'wordFamilyGrouping',
-  oneSentenceSummary: 'oneSentenceSummary',
-  creativeSentence: 'creativeSentence',
-  microStory: 'microStory',
-  trueFalse: 'trueFalse',
-  guidedSentence: 'guidedSentence',
-  fillInBlank: 'fillInBlank',
-  dialogueCompletion: 'dialogueCompletion',
-  clozeTest: 'clozeTest',
-  errorCorrection: 'errorCorrection'
-};
+let customActivities = [];
 
 // Initialize the application
 async function init() {
   await loadSettings();
   await loadTranslations(currentSettings.uiLanguage);
-  updateUI();
+  await loadCustomActivities();
+  populateActivityDropdown();
   setupEventListeners();
-  await loadSavedArticles();
-  populateActivitiesGrid();
-  populateSourceLanguageDropdown();
+  updateUILanguageButton();
 }
 
 // Load settings from storage
@@ -46,7 +26,6 @@ async function loadSettings() {
   document.getElementById('instructionLanguage').value = currentSettings.instructionLanguage;
   document.getElementById('difficulty').value = currentSettings.difficulty;
   document.getElementById('apiKeyInput').value = currentSettings.apiKey || '';
-  updateUILanguageButton();
 }
 
 // Load translations
@@ -56,32 +35,9 @@ async function loadTranslations(lang) {
     translations = await response.json();
   } catch (error) {
     console.error('Failed to load translations:', error);
-    // Fallback to English
     const response = await fetch('../i18n/en.json');
     translations = await response.json();
   }
-}
-
-// Update all UI text based on current language
-function updateUI() {
-  document.querySelectorAll('[data-i18n]').forEach(element => {
-    const key = element.getAttribute('data-i18n');
-    const text = getTranslation(key);
-    if (text) {
-      element.textContent = text;
-    }
-  });
-
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
-    const key = element.getAttribute('data-i18n-placeholder');
-    const text = getTranslation(key);
-    if (text) {
-      element.placeholder = text;
-    }
-  });
-
-  // Update activity buttons if they exist
-  populateActivitiesGrid();
 }
 
 // Get nested translation value
@@ -92,10 +48,97 @@ function getTranslation(key) {
     if (value && typeof value === 'object') {
       value = value[k];
     } else {
-      return null;
+      return key;
     }
   }
-  return value;
+  return value || key;
+}
+
+// Load custom activities from storage
+async function loadCustomActivities() {
+  const result = await chrome.storage.local.get('customActivities');
+  customActivities = result.customActivities || [];
+  renderCustomActivitiesList();
+}
+
+// Save custom activities to storage
+async function saveCustomActivities() {
+  await chrome.storage.local.set({ customActivities });
+  renderCustomActivitiesList();
+  populateActivityDropdown();
+}
+
+// Render custom activities list in settings
+function renderCustomActivitiesList() {
+  const container = document.getElementById('customActivitiesList');
+
+  if (customActivities.length === 0) {
+    container.innerHTML = '<p style="color: var(--text-secondary); font-size: 11px; text-align: center; padding: 8px;">No custom activities yet</p>';
+    return;
+  }
+
+  container.innerHTML = '';
+  customActivities.forEach((activity, index) => {
+    const item = document.createElement('div');
+    item.className = 'custom-activity-item';
+    item.innerHTML = `
+      <span>${activity.name}</span>
+      <button data-index="${index}" title="Delete">×</button>
+    `;
+    item.querySelector('button').addEventListener('click', () => deleteCustomActivity(index));
+    container.appendChild(item);
+  });
+}
+
+// Delete custom activity
+async function deleteCustomActivity(index) {
+  customActivities.splice(index, 1);
+  await saveCustomActivities();
+  showToast('Activity deleted', 'success');
+}
+
+// Populate activity dropdown
+function populateActivityDropdown() {
+  const select = document.getElementById('activitySelect');
+  const builtInActivities = getActivityTypes();
+
+  // Clear existing options except first
+  select.innerHTML = '<option value="">Select activity...</option>';
+
+  // Add built-in activities
+  const builtInGroup = document.createElement('optgroup');
+  builtInGroup.label = 'Built-in Activities';
+
+  builtInActivities.forEach(activity => {
+    const option = document.createElement('option');
+    option.value = activity.id;
+    option.textContent = activity.name;
+    builtInGroup.appendChild(option);
+  });
+  select.appendChild(builtInGroup);
+
+  // Add custom activities if any
+  if (customActivities.length > 0) {
+    const customGroup = document.createElement('optgroup');
+    customGroup.label = 'Custom Activities';
+
+    customActivities.forEach((activity, index) => {
+      const option = document.createElement('option');
+      option.value = `custom_${index}`;
+      option.textContent = activity.name;
+      customGroup.appendChild(option);
+    });
+    select.appendChild(customGroup);
+  }
+
+  updateGenerateButton();
+}
+
+// Update generate button state
+function updateGenerateButton() {
+  const btn = document.getElementById('generateBtn');
+  const select = document.getElementById('activitySelect');
+  btn.disabled = !currentContent || !select.value;
 }
 
 // Update UI language button text
@@ -113,26 +156,34 @@ function setupEventListeners() {
   // UI Language Toggle
   document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
 
-  // Settings
-  document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
-  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+  // Settings Modal
+  document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
   document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
+
+  // Saved Articles Modal
+  document.getElementById('savedArticlesBtn').addEventListener('click', openSavedArticlesModal);
+  document.getElementById('closeSavedArticlesBtn').addEventListener('click', () => closeModal('savedArticlesModal'));
+
+  // Add Custom Activity Modal
+  document.getElementById('addCustomActivityBtn').addEventListener('click', () => openModal('addActivityModal'));
+  document.getElementById('closeAddActivityBtn').addEventListener('click', () => closeModal('addActivityModal'));
+  document.getElementById('saveCustomActivityBtn').addEventListener('click', saveCustomActivity);
+
+  // Content Editor Modal
+  document.getElementById('closeEditorBtn').addEventListener('click', () => closeModal('editorModal'));
+  document.getElementById('cancelEditBtn').addEventListener('click', () => closeModal('editorModal'));
+  document.getElementById('saveEditBtn').addEventListener('click', saveContentEdit);
 
   // Page Import
   document.getElementById('useCurrentPageBtn').addEventListener('click', extractCurrentPage);
   document.getElementById('useSelectedTextBtn').addEventListener('click', extractSelectedText);
-  document.getElementById('saveContentBtn').addEventListener('click', saveCurrentContent);
-  document.getElementById('editContentBtn').addEventListener('click', openContentEditor);
 
-  // Activities Toggle
-  document.getElementById('toggleActivitiesBtn').addEventListener('click', toggleActivitiesSection);
+  // Activity Selection
+  document.getElementById('activitySelect').addEventListener('change', updateGenerateButton);
+  document.getElementById('generateBtn').addEventListener('click', handleGenerate);
 
-  // Content Editor
-  document.getElementById('closeEditorBtn').addEventListener('click', closeContentEditor);
-  document.getElementById('cancelEditBtn').addEventListener('click', closeContentEditor);
-  document.getElementById('saveEditBtn').addEventListener('click', saveContentEdit);
-
-  // Language Settings
+  // Settings changes
   document.getElementById('targetLanguage').addEventListener('change', (e) => {
     currentSettings.targetLanguage = e.target.value;
     updateSettings({ targetLanguage: e.target.value });
@@ -147,18 +198,6 @@ function setupEventListeners() {
     currentSettings.difficulty = e.target.value;
     updateSettings({ difficulty: e.target.value });
   });
-
-  document.getElementById('sourceLanguageSelect').addEventListener('change', (e) => {
-    if (e.target.value !== 'auto' && currentContent) {
-      currentContent.sourceLanguage = e.target.value;
-      document.getElementById('detectedLang').textContent = getLanguageName(e.target.value);
-    }
-  });
-
-  // Exercise Modal
-  document.getElementById('closeExerciseBtn').addEventListener('click', closeExerciseModal);
-  document.getElementById('showAnswersBtn').addEventListener('click', toggleAnswers);
-  document.getElementById('newExerciseBtn').addEventListener('click', closeExerciseModal);
 }
 
 // Toggle UI language
@@ -168,16 +207,26 @@ async function toggleUILanguage() {
   await updateSettings({ uiLanguage: newLang });
   await loadTranslations(newLang);
   updateUILanguageButton();
-  updateUI();
-  showToast(getTranslation('common.success'));
+  showToast(newLang === 'en' ? 'Switched to English' : '已切换到中文');
+}
+
+// Modal helpers
+function openModal(modalId) {
+  document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).classList.add('hidden');
 }
 
 // Extract current page content
 async function extractCurrentPage() {
   const btn = document.getElementById('useCurrentPageBtn');
-  const originalText = btn.querySelector('span').textContent;
+  const status = document.getElementById('contentStatus');
+
   btn.disabled = true;
-  btn.querySelector('span').textContent = getTranslation('pageImport.extracting');
+  status.textContent = 'Extracting...';
+  status.classList.remove('has-content');
 
   try {
     const result = await chrome.runtime.sendMessage({ action: 'extractPageContent' });
@@ -186,244 +235,346 @@ async function extractCurrentPage() {
       throw new Error(result.error);
     }
 
-    // Detect language
     const langResult = detectLanguage(result.content);
     result.sourceLanguage = langResult.language;
 
     currentContent = result;
 
-    // Update UI
-    document.getElementById('contentInfo').classList.remove('hidden');
-    document.getElementById('contentTitle').textContent = result.title || 'Untitled';
-    document.getElementById('contentPreview').textContent = result.content.substring(0, 500) + (result.content.length > 500 ? '...' : '');
-    document.getElementById('detectedLang').textContent = `${langResult.name} (${getTranslation('pageImport.detected')})`;
+    const wordCount = result.content.split(/\s+/).length;
+    status.textContent = `${wordCount} words (${langResult.name})`;
+    status.classList.add('has-content');
 
-    // Update source language dropdown
-    const sourceSelect = document.getElementById('sourceLanguageSelect');
-    sourceSelect.value = 'auto';
-
-    showToast(getTranslation('pageImport.extractSuccess'), 'success');
+    updateGenerateButton();
+    showToast('Page content imported', 'success');
   } catch (error) {
     console.error('Error extracting page:', error);
-    showToast(`${getTranslation('pageImport.extractError')}: ${error.message}`, 'error');
+    status.textContent = 'Extraction failed';
+    showToast(`Error: ${error.message}`, 'error');
   } finally {
     btn.disabled = false;
-    btn.querySelector('span').textContent = originalText;
   }
 }
 
-// Save current content
-async function saveCurrentContent() {
+// Extract selected text
+async function extractSelectedText() {
+  const btn = document.getElementById('useSelectedTextBtn');
+  const status = document.getElementById('contentStatus');
+
+  btn.disabled = true;
+  status.textContent = 'Getting selection...';
+  status.classList.remove('has-content');
+
+  try {
+    const result = await chrome.runtime.sendMessage({ action: 'getSelectedText' });
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    if (!result.selectedText || result.selectedText.trim().length === 0) {
+      showToast('No text selected on page', 'error');
+      status.textContent = 'No content';
+      return;
+    }
+
+    const langResult = detectLanguage(result.selectedText);
+
+    currentContent = {
+      title: result.title || 'Selected Text',
+      url: result.url || '',
+      content: result.selectedText.trim(),
+      sourceLanguage: langResult.language
+    };
+
+    const wordCount = currentContent.content.split(/\s+/).length;
+    status.textContent = `${wordCount} words (${langResult.name})`;
+    status.classList.add('has-content');
+
+    updateGenerateButton();
+    showToast('Selected text imported', 'success');
+  } catch (error) {
+    console.error('Error extracting selected text:', error);
+    status.textContent = 'Selection failed';
+    showToast(`Error: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Handle generate button click
+async function handleGenerate() {
+  const select = document.getElementById('activitySelect');
+  const activityValue = select.value;
+
   if (!currentContent) {
-    showToast(getTranslation('pageImport.noContent'), 'error');
+    showToast('Import content first', 'error');
+    return;
+  }
+
+  if (!activityValue) {
+    showToast('Select an activity', 'error');
+    return;
+  }
+
+  if (!currentSettings.apiKey) {
+    showToast('Set API key in Settings', 'error');
+    openModal('settingsModal');
+    return;
+  }
+
+  // Add loading message to chat
+  addChatMessage('loading', '<div class="spinner-small"></div> Generating exercise...');
+
+  try {
+    let exercise;
+
+    if (activityValue.startsWith('custom_')) {
+      // Custom activity
+      const index = parseInt(activityValue.replace('custom_', ''));
+      const customActivity = customActivities[index];
+
+      exercise = await generateCustomActivity(customActivity);
+    } else {
+      // Built-in activity
+      exercise = await generateActivity({
+        activityType: activityValue,
+        content: currentContent.content,
+        sourceLanguage: currentContent.sourceLanguage,
+        targetLanguage: currentSettings.targetLanguage,
+        instructionLanguage: currentSettings.instructionLanguage,
+        difficulty: currentSettings.difficulty,
+        apiKey: currentSettings.apiKey
+      });
+    }
+
+    // Remove loading message
+    removeLastChatMessage();
+
+    // Display exercise in chat
+    displayExerciseInChat(exercise);
+
+  } catch (error) {
+    console.error('Error generating exercise:', error);
+    removeLastChatMessage();
+    addChatMessage('system', `<p style="color: var(--error-color);">Error: ${error.message}</p>`);
+    showToast('Generation failed', 'error');
+  }
+}
+
+// Generate custom activity
+async function generateCustomActivity(customActivity) {
+  const prompt = `You are an expert language learning exercise generator.
+Your task is to create engaging and educational language learning exercises.
+
+Important guidelines:
+- Generate exercises in the TARGET LANGUAGE: ${currentSettings.targetLanguage}
+- Provide all instructions and explanations in the INSTRUCTION LANGUAGE: ${currentSettings.instructionLanguage}
+- Adapt content complexity to DIFFICULTY LEVEL: ${currentSettings.difficulty}
+- Base exercises on the provided source content
+- Format output as valid JSON only
+
+${customActivity.prompt}
+
+SOURCE LANGUAGE: ${currentContent.sourceLanguage}
+TARGET LANGUAGE: ${currentSettings.targetLanguage}
+INSTRUCTION LANGUAGE: ${currentSettings.instructionLanguage}
+DIFFICULTY LEVEL: ${currentSettings.difficulty}
+
+SOURCE CONTENT:
+${currentContent.content.substring(0, 3000)}
+
+Generate the exercise in this exact JSON format:
+{
+  "activityType": "custom",
+  "activityName": "${customActivity.name}",
+  "difficulty": "${currentSettings.difficulty}",
+  "instructions": "Clear instructions for the learner",
+  "items": [
+    {
+      "question": "The exercise item or prompt",
+      "options": ["Option A", "Option B", "Option C"],
+      "answer": "The correct answer",
+      "explanation": "Explanation"
+    }
+  ],
+  "tips": "General tips for the exercise"
+}`;
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${currentSettings.apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+          responseMimeType: 'application/json'
+        }
+      })
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || 'API request failed');
+  }
+
+  const data = await response.json();
+  const generatedContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!generatedContent) {
+    throw new Error('No content in API response');
+  }
+
+  let cleanedContent = generatedContent.trim();
+  if (cleanedContent.startsWith('```json')) {
+    cleanedContent = cleanedContent.slice(7);
+  } else if (cleanedContent.startsWith('```')) {
+    cleanedContent = cleanedContent.slice(3);
+  }
+  if (cleanedContent.endsWith('```')) {
+    cleanedContent = cleanedContent.slice(0, -3);
+  }
+
+  return JSON.parse(cleanedContent.trim());
+}
+
+// Add message to chat
+function addChatMessage(type, content) {
+  const chatMessages = document.getElementById('chatMessages');
+
+  // Remove welcome message if present
+  const welcome = chatMessages.querySelector('.chat-welcome');
+  if (welcome) {
+    welcome.remove();
+  }
+
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `chat-message ${type}`;
+  messageDiv.innerHTML = content;
+  chatMessages.appendChild(messageDiv);
+
+  // Scroll to bottom
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Remove last chat message
+function removeLastChatMessage() {
+  const chatMessages = document.getElementById('chatMessages');
+  const lastMessage = chatMessages.lastElementChild;
+  if (lastMessage && !lastMessage.classList.contains('chat-welcome')) {
+    lastMessage.remove();
+  }
+}
+
+// Display exercise in chat
+function displayExerciseInChat(exercise) {
+  let html = `<h3>${exercise.activityName || 'Exercise'}</h3>`;
+
+  if (exercise.instructions) {
+    html += `<p><strong>Instructions:</strong> ${exercise.instructions}</p>`;
+  }
+
+  if (exercise.items && Array.isArray(exercise.items)) {
+    exercise.items.forEach((item, index) => {
+      html += `<div class="exercise-item">`;
+      html += `<div class="exercise-item-question">${index + 1}. ${item.question || item.prompt || ''}</div>`;
+
+      if (item.options && Array.isArray(item.options)) {
+        html += `<div class="exercise-item-options">`;
+        item.options.forEach((option, optIndex) => {
+          const optionLetter = String.fromCharCode(65 + optIndex);
+          html += `<label><input type="radio" name="q${index}"> ${optionLetter}. ${option}</label>`;
+        });
+        html += `</div>`;
+      }
+
+      if (item.answer) {
+        html += `<div class="exercise-answer hidden" data-answer="${index}"><strong>Answer:</strong> ${item.answer}</div>`;
+      }
+
+      if (item.explanation) {
+        html += `<div class="exercise-explanation hidden" data-explanation="${index}"><strong>Explanation:</strong> ${item.explanation}</div>`;
+      }
+
+      html += `</div>`;
+    });
+  }
+
+  if (exercise.tips) {
+    html += `<p style="margin-top: 10px; font-size: 11px; color: var(--text-secondary);"><strong>Tips:</strong> ${exercise.tips}</p>`;
+  }
+
+  html += `
+    <div class="chat-actions">
+      <button class="btn btn-sm btn-secondary" onclick="toggleAllAnswers(this)">Show Answers</button>
+      <button class="btn btn-sm btn-primary" onclick="saveCurrentContent()">Save Article</button>
+    </div>
+  `;
+
+  addChatMessage('system', html);
+}
+
+// Toggle all answers in the last exercise
+window.toggleAllAnswers = function(btn) {
+  const messageDiv = btn.closest('.chat-message');
+  const answers = messageDiv.querySelectorAll('.exercise-answer, .exercise-explanation');
+  const isShowing = btn.textContent === 'Show Answers';
+
+  answers.forEach(el => {
+    if (isShowing) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
+
+  btn.textContent = isShowing ? 'Hide Answers' : 'Show Answers';
+};
+
+// Save current content (global for button onclick)
+window.saveCurrentContent = async function() {
+  if (!currentContent) {
+    showToast('No content to save', 'error');
     return;
   }
 
   try {
     await saveContent(currentContent);
-    showToast(getTranslation('pageImport.contentSaved'), 'success');
-    await loadSavedArticles();
+    showToast('Article saved', 'success');
   } catch (error) {
     console.error('Error saving content:', error);
-    showToast(getTranslation('common.error'), 'error');
+    showToast('Failed to save', 'error');
   }
-}
+};
 
-// Open content editor
-function openContentEditor() {
-  if (!currentContent) return;
+// Save custom activity
+async function saveCustomActivity() {
+  const name = document.getElementById('customActivityName').value.trim();
+  const prompt = document.getElementById('customActivityPrompt').value.trim();
 
-  document.getElementById('contentEditor').value = currentContent.content;
-  document.getElementById('editorModal').classList.remove('hidden');
-}
-
-// Close content editor
-function closeContentEditor() {
-  document.getElementById('editorModal').classList.add('hidden');
-}
-
-// Save content edit
-function saveContentEdit() {
-  const newContent = document.getElementById('contentEditor').value;
-  if (currentContent) {
-    currentContent.content = newContent;
-    document.getElementById('contentPreview').textContent = newContent.substring(0, 500) + (newContent.length > 500 ? '...' : '');
-
-    // Re-detect language
-    const langResult = detectLanguage(newContent);
-    currentContent.sourceLanguage = langResult.language;
-    document.getElementById('detectedLang').textContent = `${langResult.name} (${getTranslation('pageImport.detected')})`;
-  }
-  closeContentEditor();
-  showToast(getTranslation('common.success'), 'success');
-}
-
-// Populate source language dropdown
-function populateSourceLanguageDropdown() {
-  const select = document.getElementById('sourceLanguageSelect');
-  const languages = getSupportedLanguages();
-
-  // Clear existing options except auto
-  while (select.children.length > 1) {
-    select.removeChild(select.lastChild);
-  }
-
-  languages.forEach(lang => {
-    const option = document.createElement('option');
-    option.value = lang.code;
-    option.textContent = `${lang.name} (${lang.nativeName})`;
-    select.appendChild(option);
-  });
-}
-
-// Populate activities grid
-function populateActivitiesGrid() {
-  const grid = document.getElementById('activitiesGrid');
-  grid.innerHTML = '';
-
-  Object.entries(ACTIVITY_KEYS).forEach(([activityId, i18nKey]) => {
-    const button = document.createElement('button');
-    button.className = 'activity-btn';
-    button.textContent = getTranslation(`activities.${i18nKey}`) || activityId;
-    button.dataset.activity = activityId;
-    button.addEventListener('click', () => generateExercise(activityId));
-    grid.appendChild(button);
-  });
-}
-
-// Generate exercise
-async function generateExercise(activityType) {
-  if (!currentContent) {
-    showToast(getTranslation('errors.noContent'), 'error');
+  if (!name || !prompt) {
+    showToast('Name and prompt are required', 'error');
     return;
   }
 
-  if (!currentSettings.apiKey) {
-    showToast(getTranslation('errors.noApiKey'), 'error');
-    openSettingsModal();
-    return;
-  }
+  customActivities.push({ name, prompt });
+  await saveCustomActivities();
 
-  // Open exercise modal
-  document.getElementById('exerciseModal').classList.remove('hidden');
-  document.getElementById('exerciseLoading').classList.remove('hidden');
-  document.getElementById('exerciseContent').classList.add('hidden');
-  showingAnswers = false;
-  document.getElementById('showAnswersBtn').textContent = getTranslation('exercise.showAnswers');
+  // Clear form and close modal
+  document.getElementById('customActivityName').value = '';
+  document.getElementById('customActivityPrompt').value = '';
+  closeModal('addActivityModal');
 
-  try {
-    const exercise = await generateActivity({
-      activityType,
-      content: currentContent.content,
-      sourceLanguage: currentContent.sourceLanguage,
-      targetLanguage: currentSettings.targetLanguage,
-      instructionLanguage: currentSettings.instructionLanguage,
-      difficulty: currentSettings.difficulty,
-      apiKey: currentSettings.apiKey
-    });
-
-    currentExercise = exercise;
-    displayExercise(exercise);
-  } catch (error) {
-    console.error('Error generating exercise:', error);
-    showToast(`${getTranslation('errors.apiError')}: ${error.message}`, 'error');
-    closeExerciseModal();
-  }
+  showToast('Custom activity added', 'success');
 }
 
-// Display exercise
-function displayExercise(exercise) {
-  document.getElementById('exerciseLoading').classList.add('hidden');
-  document.getElementById('exerciseContent').classList.remove('hidden');
-
-  // Title
-  document.getElementById('exerciseTitle').textContent = exercise.activityName || getTranslation('exercise.title');
-
-  // Instructions
-  document.getElementById('exerciseInstructions').textContent = exercise.instructions || '';
-
-  // Items
-  const itemsContainer = document.getElementById('exerciseItems');
-  itemsContainer.innerHTML = '';
-
-  if (exercise.items && Array.isArray(exercise.items)) {
-    exercise.items.forEach((item, index) => {
-      const itemEl = document.createElement('div');
-      itemEl.className = 'exercise-item';
-
-      // Question
-      const questionEl = document.createElement('div');
-      questionEl.className = 'exercise-item-question';
-      questionEl.textContent = `${index + 1}. ${item.question || item.prompt || ''}`;
-      itemEl.appendChild(questionEl);
-
-      // Options (if any)
-      if (item.options && Array.isArray(item.options)) {
-        const optionsEl = document.createElement('div');
-        optionsEl.className = 'exercise-item-options';
-        item.options.forEach((option, optIndex) => {
-          const label = document.createElement('label');
-          const input = document.createElement('input');
-          input.type = 'radio';
-          input.name = `question-${index}`;
-          input.value = option;
-          label.appendChild(input);
-          label.appendChild(document.createTextNode(` ${String.fromCharCode(65 + optIndex)}. ${option}`));
-          optionsEl.appendChild(label);
-        });
-        itemEl.appendChild(optionsEl);
-      }
-
-      // Answer (hidden initially)
-      if (item.answer) {
-        const answerEl = document.createElement('div');
-        answerEl.className = 'exercise-item-answer answer-hidden';
-        answerEl.innerHTML = `<strong>${getTranslation('exercise.showAnswers')}:</strong> ${item.answer}`;
-        itemEl.appendChild(answerEl);
-      }
-
-      // Explanation (hidden initially)
-      if (item.explanation) {
-        const explanationEl = document.createElement('div');
-        explanationEl.className = 'exercise-item-explanation answer-hidden';
-        explanationEl.innerHTML = `<strong>${getTranslation('exercise.explanation')}:</strong> ${item.explanation}`;
-        itemEl.appendChild(explanationEl);
-      }
-
-      itemsContainer.appendChild(itemEl);
-    });
-  }
-
-  // Tips
-  const tipsContainer = document.getElementById('exerciseTips');
-  if (exercise.tips) {
-    tipsContainer.textContent = exercise.tips;
-    tipsContainer.classList.remove('hidden');
-  } else {
-    tipsContainer.classList.add('hidden');
-  }
-}
-
-// Toggle answers visibility
-function toggleAnswers() {
-  showingAnswers = !showingAnswers;
-  const btn = document.getElementById('showAnswersBtn');
-  const answerElements = document.querySelectorAll('.exercise-item-answer, .exercise-item-explanation');
-
-  if (showingAnswers) {
-    btn.textContent = getTranslation('exercise.hideAnswers');
-    answerElements.forEach(el => el.classList.remove('answer-hidden'));
-  } else {
-    btn.textContent = getTranslation('exercise.showAnswers');
-    answerElements.forEach(el => el.classList.add('answer-hidden'));
-  }
-}
-
-// Close exercise modal
-function closeExerciseModal() {
-  document.getElementById('exerciseModal').classList.add('hidden');
-  currentExercise = null;
-  showingAnswers = false;
+// Open saved articles modal
+async function openSavedArticlesModal() {
+  await loadSavedArticles();
+  openModal('savedArticlesModal');
 }
 
 // Load saved articles
@@ -432,7 +583,7 @@ async function loadSavedArticles() {
   const container = document.getElementById('savedArticlesList');
 
   if (items.length === 0) {
-    container.innerHTML = `<p class="no-items">${getTranslation('savedArticles.noItems')}</p>`;
+    container.innerHTML = '<p class="no-items">No saved articles yet</p>';
     return;
   }
 
@@ -441,38 +592,29 @@ async function loadSavedArticles() {
     const itemEl = document.createElement('div');
     itemEl.className = 'saved-item';
 
-    const infoEl = document.createElement('div');
-    infoEl.className = 'saved-item-info';
+    const langName = getLanguageName(item.sourceLanguage);
+    const date = new Date(item.createdAt).toLocaleDateString();
 
-    const titleEl = document.createElement('div');
-    titleEl.className = 'saved-item-title';
-    titleEl.textContent = item.title;
+    itemEl.innerHTML = `
+      <div class="saved-item-info">
+        <div class="saved-item-title">${item.title}</div>
+        <div class="saved-item-meta">${langName} • ${date}</div>
+      </div>
+      <div class="saved-item-actions">
+        <button data-action="load">Load</button>
+        <button data-action="delete">Del</button>
+      </div>
+    `;
 
-    const metaEl = document.createElement('div');
-    metaEl.className = 'saved-item-meta';
-    metaEl.textContent = `${getLanguageName(item.sourceLanguage)} • ${formatDate(item.createdAt)}`;
+    itemEl.querySelector('[data-action="load"]').addEventListener('click', () => {
+      loadSavedItem(item);
+      closeModal('savedArticlesModal');
+    });
 
-    infoEl.appendChild(titleEl);
-    infoEl.appendChild(metaEl);
+    itemEl.querySelector('[data-action="delete"]').addEventListener('click', () => {
+      deleteSavedArticle(item.id);
+    });
 
-    const actionsEl = document.createElement('div');
-    actionsEl.className = 'saved-item-actions';
-
-    const loadBtn = document.createElement('button');
-    loadBtn.className = 'btn-small';
-    loadBtn.textContent = getTranslation('savedArticles.load');
-    loadBtn.addEventListener('click', () => loadSavedItem(item));
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'btn-small';
-    deleteBtn.textContent = getTranslation('savedArticles.delete');
-    deleteBtn.addEventListener('click', () => deleteSavedArticle(item.id));
-
-    actionsEl.appendChild(loadBtn);
-    actionsEl.appendChild(deleteBtn);
-
-    itemEl.appendChild(infoEl);
-    itemEl.appendChild(actionsEl);
     container.appendChild(itemEl);
   });
 }
@@ -486,38 +628,48 @@ function loadSavedItem(item) {
     sourceLanguage: item.sourceLanguage
   };
 
-  document.getElementById('contentInfo').classList.remove('hidden');
-  document.getElementById('contentTitle').textContent = item.title;
-  document.getElementById('contentPreview').textContent = item.content.substring(0, 500) + (item.content.length > 500 ? '...' : '');
-  document.getElementById('detectedLang').textContent = getLanguageName(item.sourceLanguage);
+  const wordCount = item.content.split(/\s+/).length;
+  const langName = getLanguageName(item.sourceLanguage);
+  const status = document.getElementById('contentStatus');
+  status.textContent = `${wordCount} words (${langName})`;
+  status.classList.add('has-content');
 
-  showToast(getTranslation('common.success'), 'success');
+  updateGenerateButton();
+  showToast('Article loaded', 'success');
 }
 
 // Delete a saved article
 async function deleteSavedArticle(id) {
-  if (confirm(getTranslation('savedArticles.confirmDelete'))) {
+  if (confirm('Delete this article?')) {
     await deleteSavedItem(id);
     await loadSavedArticles();
-    showToast(getTranslation('common.success'), 'success');
+    showToast('Article deleted', 'success');
   }
 }
 
-// Settings modal handlers
-function openSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('hidden');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.add('hidden');
-}
-
+// Save settings
 async function saveSettingsHandler() {
   const apiKey = document.getElementById('apiKeyInput').value.trim();
   await updateSettings({ apiKey });
   currentSettings.apiKey = apiKey;
-  closeSettingsModal();
-  showToast(getTranslation('settings.settingsSaved'), 'success');
+  closeModal('settingsModal');
+  showToast('Settings saved', 'success');
+}
+
+// Save content edit
+function saveContentEdit() {
+  const newContent = document.getElementById('contentEditor').value;
+  if (currentContent) {
+    currentContent.content = newContent;
+    const langResult = detectLanguage(newContent);
+    currentContent.sourceLanguage = langResult.language;
+
+    const wordCount = newContent.split(/\s+/).length;
+    const status = document.getElementById('contentStatus');
+    status.textContent = `${wordCount} words (${langResult.name})`;
+  }
+  closeModal('editorModal');
+  showToast('Content updated', 'success');
 }
 
 // Helper functions
@@ -525,11 +677,6 @@ function getLanguageName(code) {
   const languages = getSupportedLanguages();
   const lang = languages.find(l => l.code === code);
   return lang ? lang.name : code;
-}
-
-function formatDate(timestamp) {
-  const date = new Date(timestamp);
-  return date.toLocaleDateString();
 }
 
 function showToast(message, type = 'info') {
@@ -540,65 +687,7 @@ function showToast(message, type = 'info') {
 
   setTimeout(() => {
     toast.classList.add('hidden');
-  }, 3000);
-}
-
-// Toggle activities section visibility
-function toggleActivitiesSection() {
-  const container = document.getElementById('activitiesContainer');
-  const btn = document.getElementById('toggleActivitiesBtn');
-
-  container.classList.toggle('collapsed');
-  btn.classList.toggle('collapsed');
-}
-
-// Extract selected text from the page
-async function extractSelectedText() {
-  const btn = document.getElementById('useSelectedTextBtn');
-  const originalText = btn.querySelector('span').textContent;
-  btn.disabled = true;
-  btn.querySelector('span').textContent = getTranslation('pageImport.extracting');
-
-  try {
-    const result = await chrome.runtime.sendMessage({ action: 'getSelectedText' });
-
-    if (result.error) {
-      throw new Error(result.error);
-    }
-
-    if (!result.selectedText || result.selectedText.trim().length === 0) {
-      showToast(getTranslation('pageImport.noSelection'), 'error');
-      return;
-    }
-
-    // Detect language
-    const langResult = detectLanguage(result.selectedText);
-
-    currentContent = {
-      title: result.title || 'Selected Text',
-      url: result.url || '',
-      content: result.selectedText.trim(),
-      sourceLanguage: langResult.language
-    };
-
-    // Update UI
-    document.getElementById('contentInfo').classList.remove('hidden');
-    document.getElementById('contentTitle').textContent = currentContent.title;
-    document.getElementById('contentPreview').textContent = currentContent.content.substring(0, 500) + (currentContent.content.length > 500 ? '...' : '');
-    document.getElementById('detectedLang').textContent = `${langResult.name} (${getTranslation('pageImport.detected')})`;
-
-    // Update source language dropdown
-    const sourceSelect = document.getElementById('sourceLanguageSelect');
-    sourceSelect.value = 'auto';
-
-    showToast(getTranslation('pageImport.selectionSuccess'), 'success');
-  } catch (error) {
-    console.error('Error extracting selected text:', error);
-    showToast(`${getTranslation('pageImport.extractError')}: ${error.message}`, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.querySelector('span').textContent = originalText;
-  }
+  }, 2500);
 }
 
 // Initialize when DOM is ready

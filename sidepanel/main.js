@@ -12,6 +12,8 @@ let allActivities = [];
 let activityPreferences = { disabledActivities: [], activityOrder: [], customActivities: [] };
 let carouselIndex = 0;
 let selectedActivity = null;
+let currentExercise = null;
+let currentQuestionIndex = 0;
 const ACTIVITIES_PER_PAGE = 6;
 
 // Initialize the application
@@ -23,6 +25,7 @@ async function init() {
   renderCarousel();
   setupEventListeners();
   updateUILanguageButton();
+  applyTranslations();
   await loadSavedArticles();
 }
 
@@ -373,24 +376,22 @@ async function generateCustomActivity(customActivity) {
   const prompt = `You are an expert language learning exercise generator.
 Your task is to create engaging and educational language learning exercises.
 
-Important guidelines:
-- Generate exercises in the TARGET LANGUAGE: ${currentSettings.targetLanguage}
-- Provide all instructions and explanations in the INSTRUCTION LANGUAGE: ${currentSettings.instructionLanguage}
-- Adapt content complexity to DIFFICULTY LEVEL: ${currentSettings.difficulty}
-- Base exercises on the provided source content
-- Format output as valid JSON only
+CRITICAL: You MUST respond with ONLY valid JSON. No text before or after. No markdown code blocks.
 
+Guidelines:
+- Generate 5-8 exercise items (not too many)
+- Target language: ${currentSettings.targetLanguage}
+- Instructions in: ${currentSettings.instructionLanguage}
+- Difficulty: ${currentSettings.difficulty}
+- Base exercises on the source content below
+
+Custom activity requirements:
 ${customActivity.prompt}
 
-SOURCE LANGUAGE: ${currentContent.sourceLanguage}
-TARGET LANGUAGE: ${currentSettings.targetLanguage}
-INSTRUCTION LANGUAGE: ${currentSettings.instructionLanguage}
-DIFFICULTY LEVEL: ${currentSettings.difficulty}
+SOURCE CONTENT (${currentContent.sourceLanguage}):
+${currentContent.content.substring(0, 2500)}
 
-SOURCE CONTENT:
-${currentContent.content.substring(0, 3000)}
-
-Generate the exercise in this exact JSON format:
+RESPOND WITH THIS EXACT JSON STRUCTURE ONLY:
 {
   "activityType": "custom",
   "activityName": "${customActivity.name}",
@@ -399,13 +400,15 @@ Generate the exercise in this exact JSON format:
   "items": [
     {
       "question": "The exercise item or prompt",
-      "options": ["Option A", "Option B", "Option C"],
+      "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "The correct answer",
-      "explanation": "Explanation"
+      "explanation": "Why this is correct"
     }
   ],
   "tips": "General tips for the exercise"
-}`;
+}
+
+Remember: ONLY JSON, nothing else!`;
 
   const modelName = currentSettings.modelName || 'gemini-2.5-flash';
   const response = await fetch(
@@ -536,7 +539,82 @@ async function toggleUILanguage() {
   await updateSettings({ uiLanguage: newLang });
   await loadTranslations(newLang);
   updateUILanguageButton();
+  applyTranslations();
   showToast(newLang === 'en' ? 'Switched to English' : '已切换到中文');
+}
+
+// Apply translations to UI elements
+function applyTranslations() {
+  // Header
+  const appTitle = document.querySelector('.app-title');
+  if (appTitle) appTitle.textContent = getTranslation('appName');
+
+  // Import buttons
+  const fullPageBtn = document.getElementById('useCurrentPageBtn');
+  if (fullPageBtn) fullPageBtn.textContent = getTranslation('pageImport.useCurrentPage');
+
+  const selectedBtn = document.getElementById('useSelectedTextBtn');
+  if (selectedBtn) selectedBtn.textContent = getTranslation('pageImport.useSelectedText');
+
+  // Saved articles header
+  const savedHeader = document.querySelector('#savedArticlesToggle span:first-child');
+  if (savedHeader) savedHeader.textContent = '📚 ' + getTranslation('savedArticles.title');
+
+  // Settings modal
+  const settingsTitle = document.querySelector('#settingsModal .modal-title');
+  if (settingsTitle) settingsTitle.textContent = getTranslation('settings.title');
+
+  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+  if (saveSettingsBtn) saveSettingsBtn.textContent = getTranslation('settings.saveSettings');
+
+  // Labels in settings
+  const apiKeyLabel = document.querySelector('label[for="apiKeyInput"]');
+  if (apiKeyLabel) apiKeyLabel.textContent = getTranslation('settings.apiKey');
+
+  const targetLangLabel = document.querySelector('label[for="targetLanguage"]');
+  if (targetLangLabel) targetLangLabel.textContent = getTranslation('languageSettings.targetLanguage');
+
+  const instructionLangLabel = document.querySelector('label[for="instructionLanguage"]');
+  if (instructionLangLabel) instructionLangLabel.textContent = getTranslation('languageSettings.instructionLanguage');
+
+  const difficultyLabel = document.querySelector('label[for="difficulty"]');
+  if (difficultyLabel) difficultyLabel.textContent = getTranslation('languageSettings.difficulty');
+
+  // Chat input placeholder
+  const chatInput = document.getElementById('chatInput');
+  if (chatInput) {
+    chatInput.placeholder = currentSettings.uiLanguage === 'en'
+      ? 'Type your answer or message...'
+      : '输入答案或消息...';
+  }
+
+  // Send button
+  const chatSendBtn = document.getElementById('chatSendBtn');
+  if (chatSendBtn) chatSendBtn.textContent = getTranslation('common.submit');
+
+  // Add custom activity modal
+  const addActivityTitle = document.querySelector('#addActivityModal .modal-title');
+  if (addActivityTitle) {
+    addActivityTitle.textContent = currentSettings.uiLanguage === 'en'
+      ? 'Add Custom Activity'
+      : '添加自定义活动';
+  }
+
+  const saveCustomBtn = document.getElementById('saveCustomActivityBtn');
+  if (saveCustomBtn) {
+    saveCustomBtn.textContent = currentSettings.uiLanguage === 'en' ? 'Save Activity' : '保存活动';
+  }
+
+  // Activity manager buttons
+  const addCustomBtn = document.getElementById('addCustomActivityBtn');
+  if (addCustomBtn) {
+    addCustomBtn.textContent = currentSettings.uiLanguage === 'en' ? '+ Add Custom' : '+ 添加自定义';
+  }
+
+  const resetBtn = document.getElementById('resetActivitiesBtn');
+  if (resetBtn) {
+    resetBtn.textContent = currentSettings.uiLanguage === 'en' ? 'Reset Order' : '重置顺序';
+  }
 }
 
 // Toggle saved articles section
@@ -555,9 +633,16 @@ async function handleChatSend() {
 
   if (!message) return;
 
+  input.value = '';
+
+  // If there's an active exercise, submit the answer
+  if (currentExercise && currentQuestionIndex < currentExercise.items.length) {
+    window.submitAnswer(message);
+    return;
+  }
+
   // Add user message to chat
   addChatMessage('user', message);
-  input.value = '';
 
   // Check if there's content and API key
   if (!currentContent) {
@@ -745,69 +830,194 @@ function removeLastChatMessage() {
   }
 }
 
-// Display exercise in chat
+// Display exercise in chat - start interactive session
 function displayExerciseInChat(exercise) {
-  let html = `<h3>${exercise.activityName || 'Exercise'}</h3>`;
+  // Clear previous chat and start fresh exercise session
+  const chatMessages = document.getElementById('chatMessages');
+  chatMessages.innerHTML = '';
 
+  // Store exercise for interactive session
+  currentExercise = exercise;
+  currentQuestionIndex = 0;
+
+  // Show exercise introduction
+  let introHtml = `<h3>${exercise.activityName || 'Exercise'}</h3>`;
   if (exercise.instructions) {
-    html += `<p><strong>Instructions:</strong> ${exercise.instructions}</p>`;
+    introHtml += `<p>${exercise.instructions}</p>`;
   }
-
-  if (exercise.items && Array.isArray(exercise.items)) {
-    exercise.items.forEach((item, index) => {
-      html += `<div class="exercise-item">`;
-      html += `<div class="exercise-item-question">${index + 1}. ${item.question || item.prompt || ''}</div>`;
-
-      if (item.options && Array.isArray(item.options)) {
-        html += `<div class="exercise-item-options">`;
-        item.options.forEach((option, optIndex) => {
-          const optionLetter = String.fromCharCode(65 + optIndex);
-          html += `<label><input type="radio" name="q${Date.now()}_${index}"> ${optionLetter}. ${option}</label>`;
-        });
-        html += `</div>`;
-      }
-
-      if (item.answer) {
-        html += `<div class="exercise-answer hidden" data-answer="${index}"><strong>Answer:</strong> ${item.answer}</div>`;
-      }
-
-      if (item.explanation) {
-        html += `<div class="exercise-explanation hidden" data-explanation="${index}"><strong>Explanation:</strong> ${item.explanation}</div>`;
-      }
-
-      html += `</div>`;
-    });
-  }
-
   if (exercise.tips) {
-    html += `<p style="margin-top: 10px; font-size: 11px; color: var(--text-secondary);"><strong>Tips:</strong> ${exercise.tips}</p>`;
+    introHtml += `<p style="font-size: 11px; color: var(--text-secondary);"><strong>Tips:</strong> ${exercise.tips}</p>`;
+  }
+  introHtml += `<p style="margin-top: 8px;"><strong>Total questions: ${exercise.items?.length || 0}</strong></p>`;
+  introHtml += `<button class="btn btn-primary btn-sm" onclick="window.startExercise()">Start Exercise</button>`;
+
+  addChatMessage('system', introHtml);
+}
+
+// Start the exercise - show first question
+window.startExercise = function() {
+  if (!currentExercise || !currentExercise.items || currentExercise.items.length === 0) {
+    addChatMessage('system', '<p>No questions available.</p>');
+    return;
+  }
+  showCurrentQuestion();
+};
+
+// Show current question
+function showCurrentQuestion() {
+  if (!currentExercise || currentQuestionIndex >= currentExercise.items.length) {
+    showExerciseComplete();
+    return;
   }
 
-  html += `
-    <div class="chat-actions">
-      <button class="btn btn-sm btn-secondary" onclick="window.toggleAllAnswers(this)">Show Answers</button>
-      <button class="btn btn-sm btn-primary" onclick="window.saveCurrentContent()">Save Article</button>
-    </div>
-  `;
+  const item = currentExercise.items[currentQuestionIndex];
+  const totalQuestions = currentExercise.items.length;
+
+  let html = `<div class="question-header">Question ${currentQuestionIndex + 1} of ${totalQuestions}</div>`;
+  html += `<div class="question-text">${item.question || item.prompt || ''}</div>`;
+
+  if (item.options && Array.isArray(item.options) && item.options.length > 0) {
+    html += `<div class="question-options">`;
+    item.options.forEach((option, optIndex) => {
+      const optionLetter = String.fromCharCode(65 + optIndex);
+      html += `<button class="option-btn" onclick="window.submitAnswer('${optionLetter}')">${optionLetter}. ${option}</button>`;
+    });
+    html += `</div>`;
+    html += `<p style="font-size: 10px; color: var(--text-secondary); margin-top: 6px;">Click an option or type your answer below</p>`;
+  } else {
+    html += `<p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">Type your answer in the chat box below and press Enter</p>`;
+  }
 
   addChatMessage('system', html);
 }
 
-// Toggle all answers in the last exercise
-window.toggleAllAnswers = function(btn) {
-  const messageDiv = btn.closest('.chat-message');
-  const answers = messageDiv.querySelectorAll('.exercise-answer, .exercise-explanation');
-  const isShowing = btn.textContent === 'Show Answers';
+// Submit answer for current question
+window.submitAnswer = async function(answer) {
+  if (!currentExercise || currentQuestionIndex >= currentExercise.items.length) {
+    return;
+  }
 
-  answers.forEach(el => {
-    if (isShowing) {
-      el.classList.remove('hidden');
-    } else {
-      el.classList.add('hidden');
+  const item = currentExercise.items[currentQuestionIndex];
+
+  // Show user's answer
+  addChatMessage('user', answer);
+
+  // Evaluate the answer
+  const isCorrect = evaluateAnswer(answer, item);
+
+  // Show feedback
+  let feedbackHtml = '';
+  if (isCorrect) {
+    feedbackHtml = `<div class="feedback correct">
+      <strong>✓ Correct!</strong>
+      <p>${item.explanation || 'Well done!'}</p>
+    </div>`;
+  } else {
+    feedbackHtml = `<div class="feedback incorrect">
+      <strong>✗ Not quite right</strong>
+      <p><strong>Correct answer:</strong> ${item.answer}</p>
+      <p>${item.explanation || ''}</p>
+    </div>`;
+  }
+
+  // Add encouragement
+  const encouragements = isCorrect
+    ? ['Great job!', 'Excellent!', 'Keep it up!', 'Perfect!', 'You got it!']
+    : ['Don\'t worry, keep learning!', 'You\'ll get the next one!', 'Good try!', 'Learning from mistakes!'];
+  const encouragement = encouragements[Math.floor(Math.random() * encouragements.length)];
+  feedbackHtml += `<p style="margin-top: 6px; font-style: italic;">${encouragement}</p>`;
+
+  addChatMessage('system', feedbackHtml);
+
+  // Move to next question
+  currentQuestionIndex++;
+
+  // Show next question button or completion
+  if (currentQuestionIndex < currentExercise.items.length) {
+    setTimeout(() => {
+      addChatMessage('system', `<button class="btn btn-primary btn-sm" onclick="window.nextQuestion()">Next Question →</button>`);
+    }, 500);
+  } else {
+    setTimeout(() => {
+      showExerciseComplete();
+    }, 1000);
+  }
+};
+
+// Evaluate user's answer against correct answer
+function evaluateAnswer(userAnswer, item) {
+  const correctAnswer = (item.answer || '').toLowerCase().trim();
+  const userAnswerLower = userAnswer.toLowerCase().trim();
+
+  // Direct match
+  if (userAnswerLower === correctAnswer) return true;
+
+  // Check if user selected correct option letter
+  if (item.options && item.options.length > 0) {
+    // If user typed just a letter (A, B, C, D)
+    if (userAnswerLower.length === 1) {
+      const optionIndex = userAnswerLower.charCodeAt(0) - 97; // a=0, b=1, etc
+      if (optionIndex >= 0 && optionIndex < item.options.length) {
+        const selectedOption = item.options[optionIndex].toLowerCase().trim();
+        if (correctAnswer.includes(selectedOption) || selectedOption.includes(correctAnswer)) {
+          return true;
+        }
+      }
     }
-  });
+    // Check if the correct answer is one of the options
+    for (let i = 0; i < item.options.length; i++) {
+      if (item.options[i].toLowerCase().trim() === correctAnswer ||
+          correctAnswer.includes(item.options[i].toLowerCase().trim())) {
+        const correctLetter = String.fromCharCode(97 + i); // a, b, c, d
+        if (userAnswerLower === correctLetter || userAnswerLower.startsWith(correctLetter + '.')) {
+          return true;
+        }
+      }
+    }
+  }
 
-  btn.textContent = isShowing ? 'Hide Answers' : 'Show Answers';
+  // Partial match (for open-ended questions)
+  if (correctAnswer.includes(userAnswerLower) || userAnswerLower.includes(correctAnswer)) {
+    return true;
+  }
+
+  return false;
+}
+
+// Show next question
+window.nextQuestion = function() {
+  showCurrentQuestion();
+};
+
+// Show exercise completion summary
+function showExerciseComplete() {
+  let html = `<div class="exercise-complete">
+    <h3>🎉 Exercise Complete!</h3>
+    <p>You've finished all ${currentExercise.items.length} questions.</p>
+    <p style="margin-top: 8px;">Great work on your ${currentSettings.targetLanguage} practice!</p>
+    <div class="complete-actions">
+      <button class="btn btn-primary btn-sm" onclick="window.saveCurrentContent()">Save Article</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.clearChat()">New Activity</button>
+    </div>
+  </div>`;
+
+  addChatMessage('system', html);
+
+  // Reset exercise state
+  currentExercise = null;
+  currentQuestionIndex = 0;
+}
+
+// Clear chat for new activity
+window.clearChat = function() {
+  const chatMessages = document.getElementById('chatMessages');
+  chatMessages.innerHTML = `<div class="chat-welcome">
+    <p>Select an activity above to start learning!</p>
+  </div>`;
+  currentExercise = null;
+  currentQuestionIndex = 0;
+  selectedActivity = null;
+  renderCarousel();
 };
 
 // Save current content (global for button onclick)

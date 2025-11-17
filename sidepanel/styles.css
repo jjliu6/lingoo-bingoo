@@ -219,8 +219,8 @@ body {
   border: 2px solid var(--border-color);
   border-radius: var(--radius);
   cursor: pointer;
-  font-size: 9px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -774,3 +774,98 @@ body {
 ::-webkit-scrollbar-track { background: var(--bg-color); }
 ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--secondary-color); }
+
+/* Interactive Exercise Styles */
+.question-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 8px;
+}
+
+.question-text {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  background: white;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--primary-color);
+}
+
+.question-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.option-btn {
+  background: white;
+  border: 1px solid var(--border-color);
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.option-btn:hover {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.feedback {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+
+.feedback.correct {
+  background: #d1fae5;
+  border: 1px solid var(--success-color);
+  color: #065f46;
+}
+
+.feedback.incorrect {
+  background: #fee2e2;
+  border: 1px solid var(--error-color);
+  color: #991b1b;
+}
+
+.feedback strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.feedback p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+
+.exercise-complete {
+  text-align: center;
+  padding: 16px;
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  border-radius: var(--radius);
+}
+
+.exercise-complete h3 {
+  color: #065f46;
+  margin-bottom: 8px;
+}
+
+.exercise-complete p {
+  color: #047857;
+  font-size: 12px;
+}
+
+.complete-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}

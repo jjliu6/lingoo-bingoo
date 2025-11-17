@@ -193,6 +193,7 @@ Adjust error subtlety based on the difficulty level.`
  * @param {string} params.instructionLanguage - The instruction language code
  * @param {string} params.difficulty - The difficulty level (A1-C2)
  * @param {string} params.apiKey - The Google AI API key
+ * @param {string} params.modelName - The Gemini model name (optional)
  * @returns {Promise<Object>} - The generated exercise
  */
 export async function generateActivity(params) {
@@ -203,7 +204,8 @@ export async function generateActivity(params) {
     targetLanguage,
     instructionLanguage,
     difficulty,
-    apiKey
+    apiKey,
+    modelName = 'gemini-1.5-flash'
   } = params;
 
   if (!apiKey) {
@@ -263,9 +265,9 @@ Generate the exercise in this exact JSON format (return ONLY valid JSON, no mark
 }`;
 
   try {
-    // Using Google Gemini API - v1 endpoint with gemini-1.5-flash
+    // Using Google Gemini API - v1 endpoint with user-selected model
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: {

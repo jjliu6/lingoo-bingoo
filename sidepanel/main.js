@@ -32,6 +32,7 @@ async function loadSettings() {
   document.getElementById('instructionLanguage').value = currentSettings.instructionLanguage;
   document.getElementById('difficulty').value = currentSettings.difficulty;
   document.getElementById('apiKeyInput').value = currentSettings.apiKey || '';
+  document.getElementById('modelName').value = currentSettings.modelName || 'gemini-1.5-flash';
 }
 
 // Load translations
@@ -196,7 +197,8 @@ async function handleActivityClick(activity) {
         targetLanguage: currentSettings.targetLanguage,
         instructionLanguage: currentSettings.instructionLanguage,
         difficulty: currentSettings.difficulty,
-        apiKey: currentSettings.apiKey
+        apiKey: currentSettings.apiKey,
+        modelName: currentSettings.modelName
       });
     }
 
@@ -250,8 +252,9 @@ Generate the exercise in this exact JSON format:
   "tips": "General tips for the exercise"
 }`;
 
+  const modelName = currentSettings.modelName || 'gemini-1.5-flash';
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -432,8 +435,9 @@ Provide a helpful, concise response. If they're asking about vocabulary, grammar
 
 Keep your response brief and focused. Format in simple HTML (use <p>, <strong>, <ul>, <li> tags as needed).`;
 
+  const modelName = currentSettings.modelName || 'gemini-1.5-flash';
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -755,8 +759,10 @@ async function deleteSavedArticle(id) {
 // Save settings
 async function saveSettingsHandler() {
   const apiKey = document.getElementById('apiKeyInput').value.trim();
-  await updateSettings({ apiKey });
+  const modelName = document.getElementById('modelName').value;
+  await updateSettings({ apiKey, modelName });
   currentSettings.apiKey = apiKey;
+  currentSettings.modelName = modelName;
   closeModal('settingsModal');
   showToast('Settings saved', 'success');
 }

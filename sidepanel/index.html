@@ -14,8 +14,8 @@
         <h1 class="app-title" data-i18n="appName">Lingo Bingo</h1>
       </div>
       <div class="header-right">
-        <button id="uiLanguageToggle" class="btn-icon" title="Toggle Language">
-          <span id="currentLang">EN</span>
+        <button id="uiLanguageToggle" class="lang-toggle" title="Toggle Language">
+          <span id="currentLang">EN/中文</span>
         </button>
         <button id="settingsBtn" class="btn-icon" title="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -31,9 +31,14 @@
       <!-- Page Import Section -->
       <section class="section" id="pageImportSection">
         <h2 class="section-title" data-i18n="pageImport.title">Page Import</h2>
-        <button id="useCurrentPageBtn" class="btn btn-primary btn-full">
-          <span data-i18n="pageImport.useCurrentPage">Use Current Page</span>
-        </button>
+        <div class="import-buttons">
+          <button id="useCurrentPageBtn" class="btn btn-primary">
+            <span data-i18n="pageImport.useCurrentPage">Use Current Page</span>
+          </button>
+          <button id="useSelectedTextBtn" class="btn btn-secondary">
+            <span data-i18n="pageImport.useSelectedText">Use Selected Text</span>
+          </button>
+        </div>
 
         <div id="contentInfo" class="content-info hidden">
           <div class="info-row">
@@ -60,9 +65,18 @@
 
       <!-- Activities Section -->
       <section class="section" id="activitiesSection">
-        <h2 class="section-title" data-i18n="activities.title">Learning Activities</h2>
-        <div class="activities-grid" id="activitiesGrid">
-          <!-- Activities will be populated by JavaScript -->
+        <div class="section-header-collapsible">
+          <h2 class="section-title" data-i18n="activities.title">Learning Activities</h2>
+          <button id="toggleActivitiesBtn" class="btn-collapse" title="Toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div id="activitiesContainer" class="activities-container">
+          <div class="activities-grid" id="activitiesGrid">
+            <!-- Activities will be populated by JavaScript -->
+          </div>
         </div>
       </section>
 

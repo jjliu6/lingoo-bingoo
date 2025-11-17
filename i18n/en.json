@@ -4,7 +4,8 @@
 
   "pageImport": {
     "title": "Page Import",
-    "useCurrentPage": "Use Current Page",
+    "useCurrentPage": "Full Page",
+    "useSelectedText": "Selected Text",
     "extracting": "Extracting...",
     "sourceLanguage": "Source Language",
     "detected": "Detected",
@@ -13,7 +14,9 @@
     "saveContent": "Save Content",
     "contentSaved": "Content saved!",
     "noContent": "No content extracted yet",
+    "noSelection": "No text selected. Please highlight text on the page first.",
     "extractSuccess": "Page content extracted successfully!",
+    "selectionSuccess": "Selected text extracted successfully!",
     "extractError": "Failed to extract page content"
   },
 

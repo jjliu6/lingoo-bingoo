@@ -101,7 +101,11 @@ function getTranslation(key) {
 // Update UI language button text
 function updateUILanguageButton() {
   const langBtn = document.getElementById('currentLang');
-  langBtn.textContent = currentSettings.uiLanguage === 'en' ? 'EN' : '中文';
+  if (currentSettings.uiLanguage === 'en') {
+    langBtn.innerHTML = '<span class="active">EN</span>/中文';
+  } else {
+    langBtn.innerHTML = 'EN/<span class="active">中文</span>';
+  }
 }
 
 // Setup event listeners
@@ -116,8 +120,12 @@ function setupEventListeners() {
 
   // Page Import
   document.getElementById('useCurrentPageBtn').addEventListener('click', extractCurrentPage);
+  document.getElementById('useSelectedTextBtn').addEventListener('click', extractSelectedText);
   document.getElementById('saveContentBtn').addEventListener('click', saveCurrentContent);
   document.getElementById('editContentBtn').addEventListener('click', openContentEditor);
+
+  // Activities Toggle
+  document.getElementById('toggleActivitiesBtn').addEventListener('click', toggleActivitiesSection);
 
   // Content Editor
   document.getElementById('closeEditorBtn').addEventListener('click', closeContentEditor);
@@ -533,6 +541,64 @@ function showToast(message, type = 'info') {
   setTimeout(() => {
     toast.classList.add('hidden');
   }, 3000);
+}
+
+// Toggle activities section visibility
+function toggleActivitiesSection() {
+  const container = document.getElementById('activitiesContainer');
+  const btn = document.getElementById('toggleActivitiesBtn');
+
+  container.classList.toggle('collapsed');
+  btn.classList.toggle('collapsed');
+}
+
+// Extract selected text from the page
+async function extractSelectedText() {
+  const btn = document.getElementById('useSelectedTextBtn');
+  const originalText = btn.querySelector('span').textContent;
+  btn.disabled = true;
+  btn.querySelector('span').textContent = getTranslation('pageImport.extracting');
+
+  try {
+    const result = await chrome.runtime.sendMessage({ action: 'getSelectedText' });
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    if (!result.selectedText || result.selectedText.trim().length === 0) {
+      showToast(getTranslation('pageImport.noSelection'), 'error');
+      return;
+    }
+
+    // Detect language
+    const langResult = detectLanguage(result.selectedText);
+
+    currentContent = {
+      title: result.title || 'Selected Text',
+      url: result.url || '',
+      content: result.selectedText.trim(),
+      sourceLanguage: langResult.language
+    };
+
+    // Update UI
+    document.getElementById('contentInfo').classList.remove('hidden');
+    document.getElementById('contentTitle').textContent = currentContent.title;
+    document.getElementById('contentPreview').textContent = currentContent.content.substring(0, 500) + (currentContent.content.length > 500 ? '...' : '');
+    document.getElementById('detectedLang').textContent = `${langResult.name} (${getTranslation('pageImport.detected')})`;
+
+    // Update source language dropdown
+    const sourceSelect = document.getElementById('sourceLanguageSelect');
+    sourceSelect.value = 'auto';
+
+    showToast(getTranslation('pageImport.selectionSuccess'), 'success');
+  } catch (error) {
+    console.error('Error extracting selected text:', error);
+    showToast(`${getTranslation('pageImport.extractError')}: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span').textContent = originalText;
+  }
 }
 
 // Initialize when DOM is ready

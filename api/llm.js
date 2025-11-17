@@ -205,7 +205,7 @@ export async function generateActivity(params) {
     instructionLanguage,
     difficulty,
     apiKey,
-    modelName = 'gemini-2.0-flash'
+    modelName = 'gemini-2.5-flash'
   } = params;
 
   if (!apiKey) {

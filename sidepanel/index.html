@@ -146,11 +146,14 @@
           <hr class="divider">
 
           <div class="form-group">
-            <label>Custom Activities</label>
-            <div id="customActivitiesList" class="custom-activities-list">
-              <!-- Custom activities will be listed here -->
+            <label>Manage Activities <span id="activityCount" style="font-weight: normal; color: var(--text-secondary);"></span></label>
+            <div class="activity-manager-controls">
+              <button id="addCustomActivityBtn" class="btn btn-secondary btn-sm">+ Add Custom</button>
+              <button id="resetActivitiesBtn" class="btn btn-secondary btn-sm">Reset Order</button>
             </div>
-            <button id="addCustomActivityBtn" class="btn btn-secondary btn-sm btn-full">+ Add Custom Activity</button>
+            <div id="activityManagerList" class="activity-manager-list">
+              <!-- Activities will be listed here with toggles and reorder controls -->
+            </div>
           </div>
 
           <hr class="divider">

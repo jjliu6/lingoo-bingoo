@@ -1,6 +1,6 @@
 // Lingo Bingo - Carousel-Based UI with Chat Input
 import { detectLanguage, getSupportedLanguages } from '../utils/languageDetection.js';
-import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings } from '../storage/storage.js';
+import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings, getActivityPreferences, saveActivityPreferences } from '../storage/storage.js';
 import { generateActivity, getActivityTypes } from '../api/llm.js';
 
 // State
@@ -9,6 +9,7 @@ let currentSettings = null;
 let translations = {};
 let customActivities = [];
 let allActivities = [];
+let activityPreferences = { disabledActivities: [], activityOrder: [], customActivities: [] };
 let carouselIndex = 0;
 let selectedActivity = null;
 const ACTIVITIES_PER_PAGE = 6;
@@ -17,7 +18,7 @@ const ACTIVITIES_PER_PAGE = 6;
 async function init() {
   await loadSettings();
   await loadTranslations(currentSettings.uiLanguage);
-  await loadCustomActivities();
+  await loadActivityPreferencesData();
   buildActivityList();
   renderCarousel();
   setupEventListeners();
@@ -61,57 +62,211 @@ function getTranslation(key) {
   return value || key;
 }
 
-// Load custom activities from storage
-async function loadCustomActivities() {
-  const result = await chrome.storage.local.get('customActivities');
-  customActivities = result.customActivities || [];
-  renderCustomActivitiesList();
+// Load activity preferences from storage
+async function loadActivityPreferencesData() {
+  activityPreferences = await getActivityPreferences();
+  customActivities = activityPreferences.customActivities || [];
 }
 
-// Save custom activities to storage
-async function saveCustomActivities() {
-  await chrome.storage.local.set({ customActivities });
-  renderCustomActivitiesList();
+// Save activity preferences to storage
+async function saveActivityPreferencesData() {
+  activityPreferences.customActivities = customActivities;
+  await saveActivityPreferences(activityPreferences);
   buildActivityList();
   renderCarousel();
+  renderActivityManager();
 }
 
-// Render custom activities list in settings
-function renderCustomActivitiesList() {
-  const container = document.getElementById('customActivitiesList');
+// Build combined activity list respecting preferences
+function buildActivityList() {
+  const builtInActivities = getActivityTypes();
 
-  if (customActivities.length === 0) {
-    container.innerHTML = '<p style="color: var(--text-secondary); font-size: 11px; text-align: center; padding: 8px;">No custom activities yet</p>';
-    return;
+  // Create full list with all activities
+  let fullList = [
+    ...builtInActivities.map(a => ({ ...a, type: 'builtin' })),
+    ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt }))
+  ];
+
+  // Apply custom order if exists
+  if (activityPreferences.activityOrder && activityPreferences.activityOrder.length > 0) {
+    const orderedList = [];
+    const remainingActivities = [...fullList];
+
+    // Add activities in specified order
+    for (const activityId of activityPreferences.activityOrder) {
+      const index = remainingActivities.findIndex(a => a.id === activityId);
+      if (index !== -1) {
+        orderedList.push(remainingActivities[index]);
+        remainingActivities.splice(index, 1);
+      }
+    }
+
+    // Add any new activities not in the order
+    orderedList.push(...remainingActivities);
+    fullList = orderedList;
   }
 
+  // Filter out disabled activities for the carousel
+  allActivities = fullList.filter(a => !activityPreferences.disabledActivities.includes(a.id));
+}
+
+// Render activity manager in settings
+function renderActivityManager() {
+  const container = document.getElementById('activityManagerList');
+  const countSpan = document.getElementById('activityCount');
+
+  const builtInActivities = getActivityTypes();
+  let fullList = [
+    ...builtInActivities.map(a => ({ ...a, type: 'builtin' })),
+    ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt }))
+  ];
+
+  // Apply custom order
+  if (activityPreferences.activityOrder && activityPreferences.activityOrder.length > 0) {
+    const orderedList = [];
+    const remainingActivities = [...fullList];
+
+    for (const activityId of activityPreferences.activityOrder) {
+      const index = remainingActivities.findIndex(a => a.id === activityId);
+      if (index !== -1) {
+        orderedList.push(remainingActivities[index]);
+        remainingActivities.splice(index, 1);
+      }
+    }
+    orderedList.push(...remainingActivities);
+    fullList = orderedList;
+  }
+
+  const enabledCount = fullList.filter(a => !activityPreferences.disabledActivities.includes(a.id)).length;
+  countSpan.textContent = `(${enabledCount}/${fullList.length} enabled)`;
+
   container.innerHTML = '';
-  customActivities.forEach((activity, index) => {
+  fullList.forEach((activity, index) => {
+    const isDisabled = activityPreferences.disabledActivities.includes(activity.id);
     const item = document.createElement('div');
-    item.className = 'custom-activity-item';
+    item.className = `activity-manager-item ${isDisabled ? 'disabled' : ''}`;
+    item.dataset.activityId = activity.id;
+
     item.innerHTML = `
-      <span>${activity.name}</span>
-      <button data-index="${index}" title="Delete">×</button>
+      <div class="activity-toggle ${isDisabled ? '' : 'active'}" data-id="${activity.id}" title="Toggle activity"></div>
+      <span class="activity-name" title="${activity.name}">${activity.name}</span>
+      <span class="activity-type ${activity.type}">${activity.type === 'custom' ? 'Custom' : 'Built-in'}</span>
+      <div class="activity-controls">
+        <button class="move-up" title="Move up" ${index === 0 ? 'disabled' : ''}>↑</button>
+        <button class="move-down" title="Move down" ${index === fullList.length - 1 ? 'disabled' : ''}>↓</button>
+        ${activity.type === 'custom' ? '<button class="delete-btn" title="Delete">×</button>' : ''}
+      </div>
     `;
-    item.querySelector('button').addEventListener('click', () => deleteCustomActivity(index));
+
+    // Toggle handler
+    item.querySelector('.activity-toggle').addEventListener('click', () => toggleActivity(activity.id));
+
+    // Move up handler
+    item.querySelector('.move-up').addEventListener('click', () => moveActivity(activity.id, -1));
+
+    // Move down handler
+    item.querySelector('.move-down').addEventListener('click', () => moveActivity(activity.id, 1));
+
+    // Delete handler for custom activities
+    if (activity.type === 'custom') {
+      item.querySelector('.delete-btn').addEventListener('click', () => deleteCustomActivity(activity.id));
+    }
+
     container.appendChild(item);
   });
 }
 
-// Delete custom activity
-async function deleteCustomActivity(index) {
-  customActivities.splice(index, 1);
-  await saveCustomActivities();
-  showToast('Activity deleted', 'success');
+// Toggle activity enabled/disabled
+async function toggleActivity(activityId) {
+  const index = activityPreferences.disabledActivities.indexOf(activityId);
+  if (index === -1) {
+    activityPreferences.disabledActivities.push(activityId);
+  } else {
+    activityPreferences.disabledActivities.splice(index, 1);
+  }
+  await saveActivityPreferencesData();
 }
 
-// Build combined activity list
-function buildActivityList() {
+// Move activity up or down
+async function moveActivity(activityId, direction) {
   const builtInActivities = getActivityTypes();
-  allActivities = [
+  let fullList = [
     ...builtInActivities.map(a => ({ ...a, type: 'builtin' })),
     ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt }))
   ];
+
+  // Build current order
+  let currentOrder = activityPreferences.activityOrder.length > 0
+    ? [...activityPreferences.activityOrder]
+    : fullList.map(a => a.id);
+
+  // Ensure all activities are in the order
+  fullList.forEach(a => {
+    if (!currentOrder.includes(a.id)) {
+      currentOrder.push(a.id);
+    }
+  });
+
+  // Find and move
+  const currentIndex = currentOrder.indexOf(activityId);
+  if (currentIndex === -1) return;
+
+  const newIndex = currentIndex + direction;
+  if (newIndex < 0 || newIndex >= currentOrder.length) return;
+
+  // Swap
+  [currentOrder[currentIndex], currentOrder[newIndex]] = [currentOrder[newIndex], currentOrder[currentIndex]];
+
+  activityPreferences.activityOrder = currentOrder;
+  await saveActivityPreferencesData();
+}
+
+// Delete custom activity
+async function deleteCustomActivity(activityId) {
+  const customIndex = parseInt(activityId.replace('custom_', ''), 10);
+  if (isNaN(customIndex) || customIndex < 0 || customIndex >= customActivities.length) {
+    showToast('Activity not found', 'error');
+    return;
+  }
+
+  customActivities.splice(customIndex, 1);
+
+  // Update order to remove the deleted activity and reindex custom activities
+  activityPreferences.activityOrder = activityPreferences.activityOrder.filter(id => id !== activityId);
+
+  // Reindex remaining custom activities in the order
+  activityPreferences.activityOrder = activityPreferences.activityOrder.map(id => {
+    if (id.startsWith('custom_')) {
+      const idx = parseInt(id.replace('custom_', ''), 10);
+      if (idx > customIndex) {
+        return `custom_${idx - 1}`;
+      }
+    }
+    return id;
+  });
+
+  // Also update disabled list
+  activityPreferences.disabledActivities = activityPreferences.disabledActivities.filter(id => id !== activityId);
+  activityPreferences.disabledActivities = activityPreferences.disabledActivities.map(id => {
+    if (id.startsWith('custom_')) {
+      const idx = parseInt(id.replace('custom_', ''), 10);
+      if (idx > customIndex) {
+        return `custom_${idx - 1}`;
+      }
+    }
+    return id;
+  });
+
+  await saveActivityPreferencesData();
+  showToast('Activity deleted', 'success');
+}
+
+// Reset activities to default order
+async function resetActivitiesOrder() {
+  activityPreferences.activityOrder = [];
+  activityPreferences.disabledActivities = [];
+  await saveActivityPreferencesData();
+  showToast('Activities reset to default', 'success');
 }
 
 // Render carousel
@@ -309,7 +464,10 @@ function setupEventListeners() {
   document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
 
   // Settings Modal
-  document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    renderActivityManager();
+    openModal('settingsModal');
+  });
   document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
   document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
 
@@ -317,6 +475,9 @@ function setupEventListeners() {
   document.getElementById('addCustomActivityBtn').addEventListener('click', () => openModal('addActivityModal'));
   document.getElementById('closeAddActivityBtn').addEventListener('click', () => closeModal('addActivityModal'));
   document.getElementById('saveCustomActivityBtn').addEventListener('click', saveCustomActivityHandler);
+
+  // Reset Activities
+  document.getElementById('resetActivitiesBtn').addEventListener('click', resetActivitiesOrder);
 
   // Content Editor Modal
   document.getElementById('closeEditorBtn').addEventListener('click', () => closeModal('editorModal'));
@@ -677,7 +838,7 @@ async function saveCustomActivityHandler() {
   }
 
   customActivities.push({ name, prompt });
-  await saveCustomActivities();
+  await saveActivityPreferencesData();
 
   document.getElementById('customActivityName').value = '';
   document.getElementById('customActivityPrompt').value = '';

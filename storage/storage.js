@@ -98,6 +98,28 @@ export async function getSettings() {
 }
 
 /**
+ * Get activity preferences (enabled/disabled and order)
+ * @returns {Promise<Object>} - Activity preferences
+ */
+export async function getActivityPreferences() {
+  const { activityPreferences = {} } = await chrome.storage.local.get('activityPreferences');
+  return {
+    disabledActivities: activityPreferences.disabledActivities || [],
+    activityOrder: activityPreferences.activityOrder || [],
+    customActivities: activityPreferences.customActivities || []
+  };
+}
+
+/**
+ * Save activity preferences
+ * @param {Object} preferences - Activity preferences object
+ * @returns {Promise<void>}
+ */
+export async function saveActivityPreferences(preferences) {
+  await chrome.storage.local.set({ activityPreferences: preferences });
+}
+
+/**
  * Clear all saved content (not settings)
  * @returns {Promise<void>}
  */

@@ -32,7 +32,7 @@ async function loadSettings() {
   document.getElementById('instructionLanguage').value = currentSettings.instructionLanguage;
   document.getElementById('difficulty').value = currentSettings.difficulty;
   document.getElementById('apiKeyInput').value = currentSettings.apiKey || '';
-  document.getElementById('modelName').value = currentSettings.modelName || 'gemini-1.5-flash';
+  document.getElementById('modelName').value = currentSettings.modelName || 'gemini-2.0-flash';
 }
 
 // Load translations
@@ -252,7 +252,7 @@ Generate the exercise in this exact JSON format:
   "tips": "General tips for the exercise"
 }`;
 
-  const modelName = currentSettings.modelName || 'gemini-1.5-flash';
+  const modelName = currentSettings.modelName || 'gemini-2.0-flash';
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
     {
@@ -435,7 +435,7 @@ Provide a helpful, concise response. If they're asking about vocabulary, grammar
 
 Keep your response brief and focused. Format in simple HTML (use <p>, <strong>, <ul>, <li> tags as needed).`;
 
-  const modelName = currentSettings.modelName || 'gemini-1.5-flash';
+  const modelName = currentSettings.modelName || 'gemini-2.0-flash';
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
     {

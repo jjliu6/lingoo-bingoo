@@ -92,7 +92,7 @@ export async function getSettings() {
     instructionLanguage: settings.instructionLanguage || 'en',
     difficulty: settings.difficulty || 'B1',
     apiKey: settings.apiKey || '',
-    modelName: settings.modelName || 'gemini-1.5-flash',
+    modelName: settings.modelName || 'gemini-2.0-flash',
     ...settings
   };
 }

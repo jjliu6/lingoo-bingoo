@@ -3,183 +3,156 @@
 const ACTIVITY_PROMPTS = {
   keywordDrill: {
     name: 'Keyword Drill',
-    prompt: `Create a keyword drill exercise based on the provided content.
-Extract 5-8 important keywords or phrases from the text.
-For each keyword:
-1. Provide the word/phrase
-2. Give a definition in the target language
-3. Create an example sentence using the word
-4. Provide a hint for remembering the word
+    prompt: `You are a language-learning assistant.
+Generate a keyword drill exercise based on the content below.
 
-Adjust complexity based on the difficulty level.`
+- Extract 10–15 important vocabulary words from the content.
+- Present the vocabulary in {{TARGET_LANGUAGE}}.
+- Provide simple explanations in {{INSTRUCTION_LANGUAGE}}.
+- Include short quizzes such as multiple-choice or "match the meaning".
+- Adjust difficulty according to {{DIFFICULTY_LEVEL}} (A1–C2).
+- Output format must be clean, structured, and suitable for UI display.`
   },
 
   paraphrasing: {
-    name: 'Paraphrasing',
-    prompt: `Create a paraphrasing exercise based on the provided content.
-Select 3-5 sentences from the text.
-For each sentence:
-1. Show the original sentence
-2. Provide 2-3 alternative ways to express the same meaning
-3. Highlight the key differences in structure or vocabulary
+    name: 'Paraphrase Practice',
+    prompt: `You are a paraphrasing tutor.
 
-Adjust complexity based on the difficulty level.`
+- Select 5–8 sentences from the content.
+- Rewrite them in {{TARGET_LANGUAGE}} using alternative structures and vocabulary.
+- Provide explanations and hints in {{INSTRUCTION_LANGUAGE}}.
+- Ensure paraphrases respect {{DIFFICULTY_LEVEL}}.
+- Ask learners to rewrite the sentence themselves.`
   },
 
   synonymMatching: {
     name: 'Synonym Matching',
-    prompt: `Create a synonym matching exercise based on the provided content.
-Extract 8-10 words from the text.
-For each word:
-1. Provide the word
-2. List 3-4 possible synonyms (one correct, others as distractors)
-3. Mark the best synonym
-4. Explain why it's the best match
+    prompt: `You are a vocabulary trainer.
 
-Adjust vocabulary complexity based on the difficulty level.`
+- Extract 8–12 words from the content.
+- Provide synonyms in {{TARGET_LANGUAGE}}.
+- Provide instructions in {{INSTRUCTION_LANGUAGE}}.
+- Present a matching exercise plus answer key.
+- Difficulty follows {{DIFFICULTY_LEVEL}}.`
   },
 
   antonymMatching: {
     name: 'Antonym Matching',
-    prompt: `Create an antonym matching exercise based on the provided content.
-Extract 8-10 words from the text that have clear antonyms.
-For each word:
-1. Provide the word
-2. List 3-4 possible antonyms (one correct, others as distractors)
-3. Mark the correct antonym
-4. Provide context from the text
+    prompt: `You are a vocabulary trainer.
 
-Adjust vocabulary complexity based on the difficulty level.`
+- Extract 8–12 words suitable for antonym training.
+- Provide antonyms in {{TARGET_LANGUAGE}}.
+- Give instructions in {{INSTRUCTION_LANGUAGE}}.
+- Include answer key.
+- Difficulty follows {{DIFFICULTY_LEVEL}}.`
   },
 
   wordFamilyGrouping: {
-    name: 'Word Family Grouping',
-    prompt: `Create a word family grouping exercise based on the provided content.
-Identify 4-5 root words from the text.
-For each root word:
-1. Provide the root word
-2. List related word forms (noun, verb, adjective, adverb)
-3. Show how each form is used in context
-4. Explain the patterns of word formation
+    name: 'Word Family Activity',
+    prompt: `You are a morphology tutor.
 
-Adjust complexity based on the difficulty level.`
+- Pick 6–10 root words from the content.
+- Generate related word forms (noun, verb, adjective, adverb) in {{TARGET_LANGUAGE}}.
+- Provide explanations in {{INSTRUCTION_LANGUAGE}}.
+- Ask learners to complete missing forms.
+- Adjust complexity based on {{DIFFICULTY_LEVEL}}.`
   },
 
   oneSentenceSummary: {
     name: 'One-Sentence Summary',
-    prompt: `Create a one-sentence summary exercise based on the provided content.
-Break the text into 3-4 key paragraphs or sections.
-For each section:
-1. Present the section
-2. Ask the learner to summarize it in one sentence
-3. Provide a model summary
-4. List key elements that should be included
+    prompt: `You are a summarization tutor.
 
-Adjust language complexity based on the difficulty level.`
+- Select 3–5 paragraphs from the content.
+- Summarize each into one sentence in {{TARGET_LANGUAGE}}.
+- Provide short explanation or reasoning in {{INSTRUCTION_LANGUAGE}}.
+- Ask the learner to write their own version.
+- Adjust language complexity based on {{DIFFICULTY_LEVEL}}.`
   },
 
   creativeSentence: {
     name: 'Creative Sentence Formation',
-    prompt: `Create a creative sentence formation exercise based on the provided content.
-Extract 5-7 key vocabulary items from the text.
-For each item:
-1. Provide the word/phrase
-2. Give context from the original text
-3. Ask learner to create a new, original sentence
-4. Provide example creative sentences
-5. Give criteria for good sentences
+    prompt: `You are a writing tutor.
 
-Adjust creativity requirements based on the difficulty level.`
+- Select 8–12 key vocabulary words from the content.
+- Ask the learner to create original sentences in {{TARGET_LANGUAGE}}.
+- Provide sample answers and tips in {{INSTRUCTION_LANGUAGE}}.
+- Scale grammar complexity using {{DIFFICULTY_LEVEL}}.`
   },
 
   microStory: {
     name: 'Micro Story Writing',
-    prompt: `Create a micro story writing exercise based on the provided content.
-1. Extract 5-7 key vocabulary words from the text
-2. Identify the main theme or topic
-3. Ask learner to write a 3-5 sentence story using these words
-4. Provide a model micro story
-5. List evaluation criteria
+    prompt: `You are a storytelling coach.
 
-The story should relate to the original content's theme.
-Adjust length and complexity based on the difficulty level.`
+- Choose 5–8 important vocabulary items from the content.
+- Ask the learner to write a 3–5 sentence story in {{TARGET_LANGUAGE}}.
+- Provide a sample story and feedback guidelines in {{INSTRUCTION_LANGUAGE}}.
+- Adjust complexity based on {{DIFFICULTY_LEVEL}}.`
   },
 
   trueFalse: {
-    name: 'True or False Quiz',
-    prompt: `Create a true or false quiz based on the provided content.
-Generate 8-10 statements about the text.
-For each statement:
-1. Present the statement
-2. Mark it as True or False
-3. Explain why with reference to the text
-4. Quote the relevant part of the text
+    name: 'True/False Quiz',
+    prompt: `You are a comprehension trainer.
 
-Mix obvious and subtle statements based on the difficulty level.`
+- Create 8–12 True/False questions in {{TARGET_LANGUAGE}}.
+- Provide explanations and the correct answers in {{INSTRUCTION_LANGUAGE}}.
+- Questions must reflect actual facts in the content.
+- Adjust difficulty based on {{DIFFICULTY_LEVEL}}.`
   },
 
   guidedSentence: {
-    name: 'Guided Sentence Construction',
-    prompt: `Create a guided sentence construction exercise based on the provided content.
-Provide 5-6 sentence frameworks.
-For each framework:
-1. Give a sentence template with blanks
-2. Provide word choices or hints
-3. Show the complete correct sentence
-4. Explain the grammar pattern used
+    name: 'Make a Sentence (Guided)',
+    prompt: `You are a grammar coach.
 
-Adjust grammar complexity based on the difficulty level.`
+- Provide 10 vocabulary items (in {{TARGET_LANGUAGE}}).
+- Ask learner to build sentences.
+- Give hints and structure templates in {{INSTRUCTION_LANGUAGE}}.
+- Include sample answers.
+- Scale grammar complexity using {{DIFFICULTY_LEVEL}}.`
   },
 
   fillInBlank: {
     name: 'Fill-in-the-Blank (Grammar)',
-    prompt: `Create a fill-in-the-blank grammar exercise based on the provided content.
-Select 6-8 sentences from the text.
-For each sentence:
-1. Remove a grammatically important word (verb, preposition, article, etc.)
-2. Provide options if needed
-3. Give the correct answer
-4. Explain the grammar rule
+    prompt: `You are a grammar tutor.
 
-Focus on grammar patterns appropriate for the difficulty level.`
+- Create 10 fill-in-the-blank sentences in {{TARGET_LANGUAGE}}.
+- Focus areas vary by difficulty:
+  A1–A2 → basic verbs, articles
+  B1–B2 → tenses, prepositions
+  C1–C2 → complex constructions
+- Provide explanations in {{INSTRUCTION_LANGUAGE}}.
+- Current level: {{DIFFICULTY_LEVEL}}.`
   },
 
   dialogueCompletion: {
     name: 'Dialogue Completion',
-    prompt: `Create a dialogue completion exercise based on the provided content.
-Transform key information from the text into a dialogue format.
-Create a 6-8 turn dialogue where:
-1. Some turns are complete
-2. Some turns have blanks to fill
-3. Context clues are provided
-4. Answers and explanations are given
+    prompt: `You are a conversation coach.
 
-Adjust formality and complexity based on the difficulty level.`
+- Generate a short dialogue in {{TARGET_LANGUAGE}}.
+- Remove 6–10 key parts (words or lines).
+- Ask learner to fill them in.
+- Provide answer key and notes in {{INSTRUCTION_LANGUAGE}}.
+- Adjust formality and complexity based on {{DIFFICULTY_LEVEL}}.`
   },
 
   clozeTest: {
     name: 'Cloze Test',
-    prompt: `Create a cloze test based on the provided content.
-Take a paragraph from the text and:
-1. Remove every 5th-7th word systematically
-2. Provide a word bank with extra distractors
-3. Give the complete answer key
-4. Explain challenging choices
+    prompt: `You are a reading trainer.
 
-Adjust the gap frequency and word bank size based on the difficulty level.`
+- Create a short paragraph in {{TARGET_LANGUAGE}} based on the content.
+- Remove 10–15 words systematically.
+- Give answer key and logic in {{INSTRUCTION_LANGUAGE}}.
+- Difficulty: vocabulary sophistication + gap difficulty based on {{DIFFICULTY_LEVEL}}.`
   },
 
   errorCorrection: {
     name: 'Error Identification & Correction',
-    prompt: `Create an error identification and correction exercise based on the provided content.
-Take 5-7 sentences from the text and introduce deliberate errors.
-For each sentence:
-1. Show the sentence with one error (grammar, spelling, word choice)
-2. Ask learner to identify and correct the error
-3. Provide the correct version
-4. Explain why it's wrong and how to fix it
+    prompt: `You are a writing accuracy tutor.
 
-Adjust error subtlety based on the difficulty level.`
+- Create 8–12 sentences in {{TARGET_LANGUAGE}} based on the content.
+- Insert 1–2 errors per sentence (grammar, word choice).
+- Ask learner to correct them.
+- Provide correct versions + explanations in {{INSTRUCTION_LANGUAGE}}.
+- Adjust error subtlety based on {{DIFFICULTY_LEVEL}}.`
   }
 };
 
@@ -218,36 +191,18 @@ export async function generateActivity(params) {
 
   const activityConfig = ACTIVITY_PROMPTS[activityType];
 
-  const prompt = `You are an expert language learning exercise generator.
-Your task is to create engaging and educational language learning exercises.
+  // Replace placeholders in the activity prompt
+  const activityPrompt = activityConfig.prompt
+    .replace(/\{\{TARGET_LANGUAGE\}\}/g, targetLanguage)
+    .replace(/\{\{INSTRUCTION_LANGUAGE\}\}/g, instructionLanguage)
+    .replace(/\{\{DIFFICULTY_LEVEL\}\}/g, difficulty);
 
-Important guidelines:
-- Generate exercises in the TARGET LANGUAGE: ${targetLanguage}
-- Provide all instructions and explanations in the INSTRUCTION LANGUAGE: ${instructionLanguage}
-- Adapt content complexity to DIFFICULTY LEVEL: ${difficulty}
-- Base exercises on the provided source content
-- Ensure exercises are practical and pedagogically sound
-- Format output as valid JSON only, no markdown code blocks
-
-Difficulty level guidelines:
-- A1: Basic vocabulary, simple present tense, common phrases
-- A2: Elementary vocabulary, past and future tenses, simple sentences
-- B1: Intermediate vocabulary, all tenses, compound sentences
-- B2: Upper intermediate, idioms, complex sentences, nuanced meanings
-- C1: Advanced vocabulary, sophisticated grammar, abstract concepts
-- C2: Native-level complexity, rare words, subtle distinctions
-
-${activityConfig.prompt}
-
-SOURCE LANGUAGE: ${sourceLanguage}
-TARGET LANGUAGE: ${targetLanguage}
-INSTRUCTION LANGUAGE: ${instructionLanguage}
-DIFFICULTY LEVEL: ${difficulty}
+  const prompt = `${activityPrompt}
 
 SOURCE CONTENT:
-${content.substring(0, 3000)} ${content.length > 3000 ? '...' : ''}
+${content.substring(0, 4000)}
 
-Generate the exercise in this exact JSON format (return ONLY valid JSON, no markdown):
+IMPORTANT: Generate the exercise in this exact JSON format (return ONLY valid JSON, no markdown code blocks):
 {
   "activityType": "${activityType}",
   "activityName": "${activityConfig.name}",
@@ -256,7 +211,7 @@ Generate the exercise in this exact JSON format (return ONLY valid JSON, no mark
   "items": [
     {
       "question": "The exercise item or prompt",
-      "options": ["Option A", "Option B", "Option C"],
+      "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "The correct answer",
       "explanation": "Explanation in ${instructionLanguage}"
     }
@@ -283,7 +238,7 @@ Generate the exercise in this exact JSON format (return ONLY valid JSON, no mark
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 2048
+            maxOutputTokens: 4096
           }
         })
       }

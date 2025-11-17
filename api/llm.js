@@ -283,8 +283,7 @@ Generate the exercise in this exact JSON format (return ONLY valid JSON, no mark
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 2048,
-            responseMimeType: 'application/json'
+            maxOutputTokens: 2048
           }
         })
       }

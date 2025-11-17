@@ -63,8 +63,8 @@
 
   "settings": {
     "title": "Settings",
-    "apiKey": "API Key",
-    "apiKeyPlaceholder": "Enter your OpenAI API key",
+    "apiKey": "Google AI API Key",
+    "apiKeyPlaceholder": "Enter your Google AI API key",
     "saveSettings": "Save Settings",
     "settingsSaved": "Settings saved!"
   },

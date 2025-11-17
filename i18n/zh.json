@@ -63,8 +63,8 @@
 
   "settings": {
     "title": "设置",
-    "apiKey": "API 密钥",
-    "apiKeyPlaceholder": "输入您的 OpenAI API 密钥",
+    "apiKey": "Google AI API 密钥",
+    "apiKeyPlaceholder": "输入您的 Google AI API 密钥",
     "saveSettings": "保存设置",
     "settingsSaved": "设置已保存！"
   },

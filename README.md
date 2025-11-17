@@ -37,7 +37,7 @@ Convert any webpage into AI-generated, personalized language-learning activities
 
 1. Click the Lingo Bingo icon in your Chrome toolbar to open the side panel
 2. Click the settings icon (gear) in the top right
-3. Enter your OpenAI API key
+3. Enter your Google AI API key (get one at https://aistudio.google.com/app/apikey)
 4. Click "Save Settings"
 
 ## Usage
@@ -63,7 +63,7 @@ lingo-bingo/
 │   ├── main.js            # Main application logic
 │   └── styles.css         # Styles
 ├── api/
-│   └── llm.js             # OpenAI API integration
+│   └── llm.js             # Google Gemini API integration
 ├── utils/
 │   └── languageDetection.js # Language detection utility
 ├── storage/
@@ -77,15 +77,15 @@ lingo-bingo/
 ## Requirements
 
 - Chrome browser (version 114 or later for side panel support)
-- OpenAI API key (for exercise generation)
+- Google AI API key (for exercise generation)
 
 ## API Usage
 
-This extension uses the OpenAI GPT-4o-mini model for generating exercises. API costs apply based on your OpenAI account.
+This extension uses Google's Gemini 1.5 Flash model for generating exercises. API costs apply based on your Google AI account (generous free tier available).
 
 ## Privacy
 
-- All extracted content is processed locally or sent directly to OpenAI
+- All extracted content is processed locally or sent directly to Google AI
 - No data is sent to third-party servers
 - Settings and saved articles are stored locally in Chrome storage
 

@@ -184,7 +184,7 @@ Adjust error subtlety based on the difficulty level.`
 };
 
 /**
- * Generate a language learning activity using the LLM API
+ * Generate a language learning activity using Google Gemini API
  * @param {Object} params - The parameters for generation
  * @param {string} params.activityType - The type of activity to generate
  * @param {string} params.content - The source content
@@ -192,7 +192,7 @@ Adjust error subtlety based on the difficulty level.`
  * @param {string} params.targetLanguage - The target language code
  * @param {string} params.instructionLanguage - The instruction language code
  * @param {string} params.difficulty - The difficulty level (A1-C2)
- * @param {string} params.apiKey - The OpenAI API key
+ * @param {string} params.apiKey - The Google AI API key
  * @returns {Promise<Object>} - The generated exercise
  */
 export async function generateActivity(params) {
@@ -216,7 +216,7 @@ export async function generateActivity(params) {
 
   const activityConfig = ACTIVITY_PROMPTS[activityType];
 
-  const systemPrompt = `You are an expert language learning exercise generator.
+  const prompt = `You are an expert language learning exercise generator.
 Your task is to create engaging and educational language learning exercises.
 
 Important guidelines:
@@ -225,7 +225,7 @@ Important guidelines:
 - Adapt content complexity to DIFFICULTY LEVEL: ${difficulty}
 - Base exercises on the provided source content
 - Ensure exercises are practical and pedagogically sound
-- Format output as valid JSON
+- Format output as valid JSON only, no markdown code blocks
 
 Difficulty level guidelines:
 - A1: Basic vocabulary, simple present tense, common phrases
@@ -233,9 +233,9 @@ Difficulty level guidelines:
 - B1: Intermediate vocabulary, all tenses, compound sentences
 - B2: Upper intermediate, idioms, complex sentences, nuanced meanings
 - C1: Advanced vocabulary, sophisticated grammar, abstract concepts
-- C2: Native-level complexity, rare words, subtle distinctions`;
+- C2: Native-level complexity, rare words, subtle distinctions
 
-  const userPrompt = `${activityConfig.prompt}
+${activityConfig.prompt}
 
 SOURCE LANGUAGE: ${sourceLanguage}
 TARGET LANGUAGE: ${targetLanguage}
@@ -245,7 +245,7 @@ DIFFICULTY LEVEL: ${difficulty}
 SOURCE CONTENT:
 ${content.substring(0, 3000)} ${content.length > 3000 ? '...' : ''}
 
-Please generate the exercise in the following JSON format:
+Generate the exercise in this exact JSON format (return ONLY valid JSON, no markdown):
 {
   "activityType": "${activityType}",
   "activityName": "${activityConfig.name}",
@@ -254,7 +254,7 @@ Please generate the exercise in the following JSON format:
   "items": [
     {
       "question": "The exercise item or prompt",
-      "options": ["Option A", "Option B", "Option C"] (if applicable),
+      "options": ["Option A", "Option B", "Option C"],
       "answer": "The correct answer",
       "explanation": "Explanation in ${instructionLanguage}"
     }
@@ -263,23 +263,30 @@ Please generate the exercise in the following JSON format:
 }`;
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 2000,
-        response_format: { type: 'json_object' }
-      })
-    });
+    // Using Google Gemini API
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 2048,
+            responseMimeType: 'application/json'
+          }
+        })
+      }
+    );
 
     if (!response.ok) {
       const error = await response.json();
@@ -287,11 +294,30 @@ Please generate the exercise in the following JSON format:
     }
 
     const data = await response.json();
-    const generatedContent = data.choices[0].message.content;
+
+    // Extract text from Gemini response
+    const generatedContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!generatedContent) {
+      throw new Error('No content in API response');
+    }
+
+    // Clean up response (remove markdown code blocks if present)
+    let cleanedContent = generatedContent.trim();
+    if (cleanedContent.startsWith('```json')) {
+      cleanedContent = cleanedContent.slice(7);
+    } else if (cleanedContent.startsWith('```')) {
+      cleanedContent = cleanedContent.slice(3);
+    }
+    if (cleanedContent.endsWith('```')) {
+      cleanedContent = cleanedContent.slice(0, -3);
+    }
+    cleanedContent = cleanedContent.trim();
 
     try {
-      return JSON.parse(generatedContent);
+      return JSON.parse(cleanedContent);
     } catch (parseError) {
+      console.error('Failed to parse:', cleanedContent);
       throw new Error('Failed to parse API response as JSON');
     }
   } catch (error) {

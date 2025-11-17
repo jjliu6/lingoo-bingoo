@@ -137,9 +137,6 @@
       .replace(/\n{3,}/g, '\n\n');
   }
 
-  // Execute extraction and send result back
-  const result = extractPageContent();
-
-  // Return the result (will be captured by executeScript)
-  result;
+  // Execute extraction and return result
+  return extractPageContent();
 })();

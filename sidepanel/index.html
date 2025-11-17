@@ -58,63 +58,6 @@
         </div>
       </section>
 
-      <!-- Language Settings Section -->
-      <section class="section" id="languageSettingsSection">
-        <h2 class="section-title" data-i18n="languageSettings.title">Language Settings</h2>
-
-        <div class="form-group">
-          <label for="targetLanguage" data-i18n="languageSettings.targetLanguage">Target Language</label>
-          <select id="targetLanguage" class="select">
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-            <option value="pt">Português</option>
-            <option value="it">Italiano</option>
-            <option value="zh">中文</option>
-            <option value="ja">日本語</option>
-            <option value="ko">한국어</option>
-            <option value="ru">Русский</option>
-            <option value="ar">العربية</option>
-            <option value="th">ไทย</option>
-            <option value="vi">Tiếng Việt</option>
-          </select>
-          <small class="hint" data-i18n="languageSettings.targetLanguageHint">Language for exercises</small>
-        </div>
-
-        <div class="form-group">
-          <label for="instructionLanguage" data-i18n="languageSettings.instructionLanguage">Instruction Language</label>
-          <select id="instructionLanguage" class="select">
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-            <option value="pt">Português</option>
-            <option value="it">Italiano</option>
-            <option value="zh">中文</option>
-            <option value="ja">日本語</option>
-            <option value="ko">한국어</option>
-            <option value="ru">Русский</option>
-            <option value="ar">العربية</option>
-            <option value="th">ไทย</option>
-            <option value="vi">Tiếng Việt</option>
-          </select>
-          <small class="hint" data-i18n="languageSettings.instructionLanguageHint">Language for explanations</small>
-        </div>
-
-        <div class="form-group">
-          <label for="difficulty" data-i18n="languageSettings.difficulty">Difficulty Level</label>
-          <select id="difficulty" class="select">
-            <option value="A1" data-i18n="languageSettings.difficultyLevels.A1">A1 - Beginner</option>
-            <option value="A2" data-i18n="languageSettings.difficultyLevels.A2">A2 - Elementary</option>
-            <option value="B1" data-i18n="languageSettings.difficultyLevels.B1">B1 - Intermediate</option>
-            <option value="B2" data-i18n="languageSettings.difficultyLevels.B2">B2 - Upper Intermediate</option>
-            <option value="C1" data-i18n="languageSettings.difficultyLevels.C1">C1 - Advanced</option>
-            <option value="C2" data-i18n="languageSettings.difficultyLevels.C2">C2 - Mastery</option>
-          </select>
-        </div>
-      </section>
-
       <!-- Activities Section -->
       <section class="section" id="activitiesSection">
         <h2 class="section-title" data-i18n="activities.title">Learning Activities</h2>
@@ -144,7 +87,62 @@
             <label for="apiKeyInput" data-i18n="settings.apiKey">Google AI API Key</label>
             <input type="password" id="apiKeyInput" class="input" data-i18n-placeholder="settings.apiKeyPlaceholder" placeholder="Enter your Google AI API key">
           </div>
-          <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="settings.saveSettings">Save Settings</button>
+
+          <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
+
+          <div class="form-group">
+            <label for="targetLanguage" data-i18n="languageSettings.targetLanguage">Target Language</label>
+            <select id="targetLanguage" class="select">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="pt">Português</option>
+              <option value="it">Italiano</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="ru">Русский</option>
+              <option value="ar">العربية</option>
+              <option value="th">ไทย</option>
+              <option value="vi">Tiếng Việt</option>
+            </select>
+            <small class="hint" data-i18n="languageSettings.targetLanguageHint">Language for exercises</small>
+          </div>
+
+          <div class="form-group">
+            <label for="instructionLanguage" data-i18n="languageSettings.instructionLanguage">Instruction Language</label>
+            <select id="instructionLanguage" class="select">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="pt">Português</option>
+              <option value="it">Italiano</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="ru">Русский</option>
+              <option value="ar">العربية</option>
+              <option value="th">ไทย</option>
+              <option value="vi">Tiếng Việt</option>
+            </select>
+            <small class="hint" data-i18n="languageSettings.instructionLanguageHint">Language for explanations</small>
+          </div>
+
+          <div class="form-group">
+            <label for="difficulty" data-i18n="languageSettings.difficulty">Difficulty Level</label>
+            <select id="difficulty" class="select">
+              <option value="A1" data-i18n="languageSettings.difficultyLevels.A1">A1 - Beginner</option>
+              <option value="A2" data-i18n="languageSettings.difficultyLevels.A2">A2 - Elementary</option>
+              <option value="B1" data-i18n="languageSettings.difficultyLevels.B1">B1 - Intermediate</option>
+              <option value="B2" data-i18n="languageSettings.difficultyLevels.B2">B2 - Upper Intermediate</option>
+              <option value="C1" data-i18n="languageSettings.difficultyLevels.C1">C1 - Advanced</option>
+              <option value="C2" data-i18n="languageSettings.difficultyLevels.C2">C2 - Mastery</option>
+            </select>
+          </div>
+
+          <button id="saveSettingsBtn" class="btn btn-primary btn-full" data-i18n="settings.saveSettings">Save Settings</button>
         </div>
       </div>
     </div>

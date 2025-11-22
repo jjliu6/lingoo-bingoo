@@ -601,6 +601,33 @@ function updateUILanguageButton() {
 
 // Setup event listeners
 function setupEventListeners() {
+  // Chat buttons event delegation - handle all buttons with data-action attribute
+  document.getElementById('chatMessages').addEventListener('click', function(e) {
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
+
+    const action = button.getAttribute('data-action');
+    const answer = button.getAttribute('data-answer');
+
+    switch(action) {
+      case 'startExercise':
+        window.startExercise();
+        break;
+      case 'nextQuestion':
+        window.nextQuestion();
+        break;
+      case 'submitAnswer':
+        if (answer) window.submitAnswer(answer);
+        break;
+      case 'saveCurrentContent':
+        window.saveCurrentContent();
+        break;
+      case 'clearChat':
+        window.clearChat();
+        break;
+    }
+  });
+
   // UI Language Toggle
   document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
 
@@ -1002,7 +1029,7 @@ function displayExerciseInChat(exercise) {
       <h3>${exercise.activityName || 'Exercise'}</h3>
       <p style="color: var(--error-color);">No exercise items were generated. This might be due to API limitations.</p>
       <p>Please try again or choose a different activity.</p>
-      <button class="btn btn-secondary btn-sm" onclick="window.clearChat()">Try Again</button>
+      <button class="btn btn-secondary btn-sm" data-action="clearChat">Try Again</button>
     `);
     return;
   }
@@ -1020,7 +1047,7 @@ function displayExerciseInChat(exercise) {
     introHtml += `<p style="font-size: 11px; color: var(--text-secondary);"><strong>Tips:</strong> ${exercise.tips}</p>`;
   }
   introHtml += `<p style="margin-top: 8px;"><strong>Total questions: ${exercise.items.length}</strong></p>`;
-  introHtml += `<button class="btn btn-primary btn-sm" onclick="window.startExercise()">Start Exercise</button>`;
+  introHtml += `<button class="btn btn-primary btn-sm" data-action="startExercise">Start Exercise</button>`;
 
   addChatMessage('system', introHtml);
   updateHint('exerciseReady');
@@ -1064,9 +1091,7 @@ function showCurrentQuestion() {
     html += `<div class="question-options">`;
     item.options.forEach((option, optIndex) => {
       const optionLetter = String.fromCharCode(65 + optIndex);
-      // Escape quotes in options
-      const escapedOption = String(option).replace(/'/g, "\\'");
-      html += `<button class="option-btn" onclick="window.submitAnswer('${optionLetter}')">${optionLetter}. ${option}</button>`;
+      html += `<button class="option-btn" data-action="submitAnswer" data-answer="${optionLetter}">${optionLetter}. ${option}</button>`;
     });
     html += `</div>`;
     html += `<p style="font-size: 10px; color: var(--text-secondary); margin-top: 6px;">Click an option or type your answer below</p>`;
@@ -1122,7 +1147,7 @@ window.submitAnswer = async function(answer) {
   // Show next question button or completion
   if (currentQuestionIndex < currentExercise.items.length) {
     setTimeout(() => {
-      addChatMessage('system', `<button class="btn btn-primary btn-sm" onclick="window.nextQuestion()">Next Question →</button>`);
+      addChatMessage('system', `<button class="btn btn-primary btn-sm" data-action="nextQuestion">Next Question →</button>`);
     }, 500);
   } else {
     setTimeout(() => {
@@ -1183,8 +1208,8 @@ function showExerciseComplete() {
     <p>You've finished all ${currentExercise.items.length} questions.</p>
     <p style="margin-top: 8px;">Great work on your ${currentSettings.targetLanguage} practice!</p>
     <div class="complete-actions">
-      <button class="btn btn-primary btn-sm" onclick="window.saveCurrentContent()">Save Article</button>
-      <button class="btn btn-secondary btn-sm" onclick="window.clearChat()">New Activity</button>
+      <button class="btn btn-primary btn-sm" data-action="saveCurrentContent">Save Article</button>
+      <button class="btn btn-secondary btn-sm" data-action="clearChat">New Activity</button>
     </div>
   </div>`;
 

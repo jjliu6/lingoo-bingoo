@@ -601,28 +601,32 @@ CRITICAL OUTPUT REQUIREMENTS:
 2. You MUST generate exactly 5-6 exercise items in the "items" array
 3. Each item MUST have: question, options (array of 4 choices), answer, explanation
 4. All text in ${instructionLanguage}
+5. IMPORTANT - KEEP QUESTIONS CONCISE: Each question must be 1-2 sentences MAXIMUM
+6. IMPORTANT - NO TIPS IN QUESTIONS: Do NOT include hints, tips, or detailed guidance in the question text
+7. IMPORTANT - TIPS MUST BE BRIEF: The "tips" field should be 5-10 words maximum with general learning advice only
+8. All detailed explanations must be in the "explanation" field (shown AFTER answering)
 
 EXACT JSON FORMAT REQUIRED:
 {
   "activityType": "${activityType}",
   "activityName": "${activityConfig.name}",
   "difficulty": "${difficulty}",
-  "instructions": "Clear instructions for the learner",
+  "instructions": "Clear, concise instructions for the learner",
   "items": [
     {
-      "question": "Question 1 text here",
+      "question": "Concise question text (1-2 sentences max, no tips)",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "B",
-      "explanation": "Explanation why B is correct"
+      "explanation": "Detailed explanation why B is correct"
     },
     {
-      "question": "Question 2 text here",
+      "question": "Concise question text (1-2 sentences max, no tips)",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "answer": "A",
-      "explanation": "Explanation why A is correct"
+      "explanation": "Detailed explanation why A is correct"
     }
   ],
-  "tips": "Learning tips"
+  "tips": "General learning tip (very brief, 5-10 words)"
 }
 
 IMPORTANT: Generate 5-6 items. Start your response with { and end with }`;

@@ -594,28 +594,38 @@ export async function generateActivity(params) {
   const prompt = `${activityPrompt}
 
 SOURCE CONTENT (in ${sourceLanguage}):
-${content.substring(0, 4500)}
+${content.substring(0, 3500)}
 
 CRITICAL OUTPUT REQUIREMENTS:
-Return ONLY valid JSON (no markdown, no explanation, no code blocks).
-Structure must match exactly:
+1. Return ONLY valid JSON - no markdown, no \`\`\`, no explanation before or after
+2. You MUST generate exactly 5-6 exercise items in the "items" array
+3. Each item MUST have: question, options (array of 4 choices), answer, explanation
+4. All text in ${instructionLanguage}
 
+EXACT JSON FORMAT REQUIRED:
 {
   "activityType": "${activityType}",
   "activityName": "${activityConfig.name}",
   "difficulty": "${difficulty}",
-  "instructions": "Detailed instructions for the learner in ${instructionLanguage}",
+  "instructions": "Clear instructions for the learner",
   "items": [
     {
-      "question": "The exercise prompt or question",
-      "options": ["A", "B", "C", "D"],
-      "answer": "The correct answer with explanation",
-      "explanation": "Detailed pedagogical explanation in ${instructionLanguage}"
+      "question": "Question 1 text here",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "answer": "B",
+      "explanation": "Explanation why B is correct"
+    },
+    {
+      "question": "Question 2 text here",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "answer": "A",
+      "explanation": "Explanation why A is correct"
     }
   ],
-  "tips": "Expert learning strategies and tips in ${instructionLanguage}",
-  "additionalNotes": "Any extra pedagogical guidance"
-}`;
+  "tips": "Learning tips"
+}
+
+IMPORTANT: Generate 5-6 items. Start your response with { and end with }`;
 
   try {
     const response = await fetch(

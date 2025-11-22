@@ -81,18 +81,22 @@ async function loadHintBarPreference() {
   const { hintBarHidden = false } = await chrome.storage.local.get('hintBarHidden');
   hintBarVisible = !hintBarHidden;
   const hintBar = document.getElementById('hintBar');
+  const hintRestore = document.getElementById('hintRestore');
   if (hintBar && hintBarHidden) {
     hintBar.classList.add('collapsed');
+    if (hintRestore) hintRestore.classList.add('visible');
   }
 }
 
 // Toggle hint bar visibility
 function toggleHintBar() {
   const hintBar = document.getElementById('hintBar');
+  const hintRestore = document.getElementById('hintRestore');
   hintBarVisible = !hintBarVisible;
 
   if (hintBarVisible) {
     hintBar.classList.remove('collapsed');
+    hintRestore.classList.remove('visible');
     // Update hint based on current state
     if (currentExercise) {
       updateHint('inExercise');
@@ -103,10 +107,31 @@ function toggleHintBar() {
     }
   } else {
     hintBar.classList.add('collapsed');
+    hintRestore.classList.add('visible');
   }
 
   // Save preference
   chrome.storage.local.set({ hintBarHidden: !hintBarVisible });
+}
+
+// Restore hint bar
+function restoreHintBar() {
+  hintBarVisible = true;
+  const hintBar = document.getElementById('hintBar');
+  const hintRestore = document.getElementById('hintRestore');
+  hintBar.classList.remove('collapsed');
+  hintRestore.classList.remove('visible');
+
+  // Update hint based on current state
+  if (currentExercise) {
+    updateHint('inExercise');
+  } else if (currentContent) {
+    updateHint('hasContent');
+  } else {
+    updateHint('noContent');
+  }
+
+  chrome.storage.local.set({ hintBarHidden: false });
 }
 
 // Load settings from storage
@@ -549,6 +574,7 @@ function setupEventListeners() {
 
   // Hint Bar Toggle
   document.getElementById('hintToggle').addEventListener('click', toggleHintBar);
+  document.getElementById('hintRestore').addEventListener('click', restoreHintBar);
 
   // Settings Modal
   document.getElementById('settingsBtn').addEventListener('click', () => {
@@ -922,6 +948,30 @@ function displayExerciseInChat(exercise) {
   const chatMessages = document.getElementById('chatMessages');
   chatMessages.innerHTML = '';
 
+  console.log('Exercise received:', exercise);
+
+  // Validate and normalize exercise data
+  if (!exercise || typeof exercise !== 'object') {
+    addChatMessage('system', '<p style="color: var(--error-color);">Failed to parse exercise. Please try again.</p>');
+    return;
+  }
+
+  // Ensure items is an array
+  if (!exercise.items || !Array.isArray(exercise.items)) {
+    exercise.items = [];
+  }
+
+  // If no items, show error
+  if (exercise.items.length === 0) {
+    addChatMessage('system', `
+      <h3>${exercise.activityName || 'Exercise'}</h3>
+      <p style="color: var(--error-color);">No exercise items were generated. This might be due to API limitations.</p>
+      <p>Please try again or choose a different activity.</p>
+      <button class="btn btn-secondary btn-sm" onclick="window.clearChat()">Try Again</button>
+    `);
+    return;
+  }
+
   // Store exercise for interactive session
   currentExercise = exercise;
   currentQuestionIndex = 0;
@@ -934,7 +984,7 @@ function displayExerciseInChat(exercise) {
   if (exercise.tips) {
     introHtml += `<p style="font-size: 11px; color: var(--text-secondary);"><strong>Tips:</strong> ${exercise.tips}</p>`;
   }
-  introHtml += `<p style="margin-top: 8px;"><strong>Total questions: ${exercise.items?.length || 0}</strong></p>`;
+  introHtml += `<p style="margin-top: 8px;"><strong>Total questions: ${exercise.items.length}</strong></p>`;
   introHtml += `<button class="btn btn-primary btn-sm" onclick="window.startExercise()">Start Exercise</button>`;
 
   addChatMessage('system', introHtml);
@@ -952,7 +1002,7 @@ window.startExercise = function() {
 
 // Show current question
 function showCurrentQuestion() {
-  if (!currentExercise || currentQuestionIndex >= currentExercise.items.length) {
+  if (!currentExercise || !currentExercise.items || currentQuestionIndex >= currentExercise.items.length) {
     showExerciseComplete();
     return;
   }
@@ -960,13 +1010,27 @@ function showCurrentQuestion() {
   const item = currentExercise.items[currentQuestionIndex];
   const totalQuestions = currentExercise.items.length;
 
+  console.log('Showing question:', currentQuestionIndex, item);
+
+  // Validate item has content
+  if (!item || (!item.question && !item.prompt)) {
+    // Skip invalid items
+    currentQuestionIndex++;
+    showCurrentQuestion();
+    return;
+  }
+
+  const questionText = item.question || item.prompt || 'Question';
+
   let html = `<div class="question-header">Question ${currentQuestionIndex + 1} of ${totalQuestions}</div>`;
-  html += `<div class="question-text">${item.question || item.prompt || ''}</div>`;
+  html += `<div class="question-text">${questionText}</div>`;
 
   if (item.options && Array.isArray(item.options) && item.options.length > 0) {
     html += `<div class="question-options">`;
     item.options.forEach((option, optIndex) => {
       const optionLetter = String.fromCharCode(65 + optIndex);
+      // Escape quotes in options
+      const escapedOption = String(option).replace(/'/g, "\\'");
       html += `<button class="option-btn" onclick="window.submitAnswer('${optionLetter}')">${optionLetter}. ${option}</button>`;
     });
     html += `</div>`;

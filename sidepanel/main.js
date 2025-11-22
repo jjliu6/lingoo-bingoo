@@ -14,19 +14,99 @@ let carouselIndex = 0;
 let selectedActivity = null;
 let currentExercise = null;
 let currentQuestionIndex = 0;
+let hintBarVisible = true;
 const ACTIVITIES_PER_PAGE = 6;
+
+// Friendly hint messages for different states
+const HINTS = {
+  noContent: {
+    en: ["Ready to learn? Click 'Full Page' or select text first! 📖", "Hey there! Grab some content to get started~ 🎯", "Step 1: Import content from any webpage! ✨"],
+    zh: ["准备好了吗？点击'整页内容'或选中文字开始吧！📖", "嗨~先抓取一些内容开始学习吧~ 🎯", "第一步：从网页导入内容！✨"]
+  },
+  hasContent: {
+    en: ["Nice! Now pick an activity and let's roll~ 🎲", "Content loaded! Choose your adventure above 🚀", "Great catch! Time to pick a learning activity 🎮"],
+    zh: ["太棒了！选一个学习活动开始吧~ 🎲", "内容已加载！选择上方的活动开始探索 🚀", "完美！是时候选个学习活动啦 🎮"]
+  },
+  generating: {
+    en: ["Cooking up something good... 🍳", "AI is thinking hard for you... 🧠", "Generating your exercise... ✨"],
+    zh: ["正在为你准备... 🍳", "AI正在努力思考中... 🧠", "生成练习中... ✨"]
+  },
+  exerciseReady: {
+    en: ["Click 'Start Exercise' when you're ready! 💪", "Your exercise is ready - let's go! 🏃", "Game time! Hit that start button 🎯"],
+    zh: ["准备好就点击'开始练习'！💪", "练习准备好了~开始吧！🏃", "来吧！点击开始按钮 🎯"]
+  },
+  inExercise: {
+    en: ["You got this! Click an option or type below 📝", "Take your time, no rush~ 🌟", "Trust yourself and answer! 💡"],
+    zh: ["你可以的！点击选项或在下方输入 📝", "慢慢来，不着急~ 🌟", "相信自己，大胆作答！💡"]
+  },
+  exerciseComplete: {
+    en: ["Amazing job! Save or try another activity 🎉", "You did it! What's next? 🌈", "Champion! Ready for more? 🏆"],
+    zh: ["太厉害了！保存文章或试试其他活动 🎉", "完成啦！接下来做什么？🌈", "冠军！还想继续吗？🏆"]
+  }
+};
+
+// Get random hint for current state
+function getRandomHint(state) {
+  const lang = currentSettings?.uiLanguage || 'en';
+  const hints = HINTS[state]?.[lang] || HINTS.noContent.en;
+  return hints[Math.floor(Math.random() * hints.length)];
+}
+
+// Update hint bar based on current state
+function updateHint(state) {
+  if (!hintBarVisible) return;
+  const hintText = document.getElementById('hintText');
+  if (hintText) {
+    hintText.textContent = getRandomHint(state);
+  }
+}
 
 // Initialize the application
 async function init() {
   await loadSettings();
   await loadTranslations(currentSettings.uiLanguage);
   await loadActivityPreferencesData();
+  await loadHintBarPreference();
   buildActivityList();
   renderCarousel();
   setupEventListeners();
   updateUILanguageButton();
   applyTranslations();
+  updateHint('noContent');
   await loadSavedArticles();
+}
+
+// Load hint bar visibility preference
+async function loadHintBarPreference() {
+  const { hintBarHidden = false } = await chrome.storage.local.get('hintBarHidden');
+  hintBarVisible = !hintBarHidden;
+  const hintBar = document.getElementById('hintBar');
+  if (hintBar && hintBarHidden) {
+    hintBar.classList.add('collapsed');
+  }
+}
+
+// Toggle hint bar visibility
+function toggleHintBar() {
+  const hintBar = document.getElementById('hintBar');
+  hintBarVisible = !hintBarVisible;
+
+  if (hintBarVisible) {
+    hintBar.classList.remove('collapsed');
+    // Update hint based on current state
+    if (currentExercise) {
+      updateHint('inExercise');
+    } else if (currentContent) {
+      updateHint('hasContent');
+    } else {
+      updateHint('noContent');
+    }
+  } else {
+    hintBar.classList.add('collapsed');
+  }
+
+  // Save preference
+  chrome.storage.local.set({ hintBarHidden: !hintBarVisible });
 }
 
 // Load settings from storage
@@ -341,6 +421,7 @@ async function handleActivityClick(activity) {
 
   // Generate exercise immediately
   addChatMessage('loading', '<div class="spinner-small"></div> Generating ' + activity.name + '...');
+  updateHint('generating');
 
   try {
     let exercise;
@@ -465,6 +546,9 @@ function updateUILanguageButton() {
 function setupEventListeners() {
   // UI Language Toggle
   document.getElementById('uiLanguageToggle').addEventListener('click', toggleUILanguage);
+
+  // Hint Bar Toggle
+  document.getElementById('hintToggle').addEventListener('click', toggleHintBar);
 
   // Settings Modal
   document.getElementById('settingsBtn').addEventListener('click', () => {
@@ -747,6 +831,7 @@ async function extractCurrentPage() {
 
     renderCarousel(); // Re-enable activity buttons
     showToast('Page content imported', 'success');
+    updateHint('hasContent');
   } catch (error) {
     console.error('Error extracting page:', error);
     status.textContent = 'Extraction failed';
@@ -793,6 +878,7 @@ async function extractSelectedText() {
 
     renderCarousel(); // Re-enable activity buttons
     showToast('Selected text imported', 'success');
+    updateHint('hasContent');
   } catch (error) {
     console.error('Error extracting selected text:', error);
     status.textContent = 'Selection failed';
@@ -852,6 +938,7 @@ function displayExerciseInChat(exercise) {
   introHtml += `<button class="btn btn-primary btn-sm" onclick="window.startExercise()">Start Exercise</button>`;
 
   addChatMessage('system', introHtml);
+  updateHint('exerciseReady');
 }
 
 // Start the exercise - show first question
@@ -889,6 +976,7 @@ function showCurrentQuestion() {
   }
 
   addChatMessage('system', html);
+  updateHint('inExercise');
 }
 
 // Submit answer for current question
@@ -1002,6 +1090,7 @@ function showExerciseComplete() {
   </div>`;
 
   addChatMessage('system', html);
+  updateHint('exerciseComplete');
 
   // Reset exercise state
   currentExercise = null;
@@ -1018,6 +1107,7 @@ window.clearChat = function() {
   currentQuestionIndex = 0;
   selectedActivity = null;
   renderCarousel();
+  updateHint(currentContent ? 'hasContent' : 'noContent');
 };
 
 // Save current content (global for button onclick)

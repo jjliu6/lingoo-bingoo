@@ -134,6 +134,38 @@ function restoreHintBar() {
   chrome.storage.local.set({ hintBarHidden: false });
 }
 
+// Start fresh - reset everything for a new learning session
+function startFresh() {
+  // Reset all state
+  currentContent = null;
+  currentExercise = null;
+  currentQuestionIndex = 0;
+  selectedActivity = null;
+  carouselIndex = 0;
+
+  // Reset UI
+  const contentStatus = document.getElementById('contentStatus');
+  contentStatus.textContent = 'No content';
+  contentStatus.classList.remove('has-content');
+
+  // Clear chat
+  const chatMessages = document.getElementById('chatMessages');
+  chatMessages.innerHTML = `<div class="chat-welcome">
+    <p><strong>Welcome to Lingo Bingo!</strong></p>
+    <p>1. Import content (Full Page or Selected)</p>
+    <p>2. Click an activity to generate exercise</p>
+    <p>3. Interact with exercises below</p>
+  </div>`;
+
+  // Reset carousel
+  renderCarousel();
+
+  // Update hint
+  updateHint('noContent');
+
+  showToast(currentSettings.uiLanguage === 'en' ? 'Ready for new session!' : '准备开始新的学习！', 'success');
+}
+
 // Load settings from storage
 async function loadSettings() {
   currentSettings = await getSettings();
@@ -575,6 +607,9 @@ function setupEventListeners() {
   // Hint Bar Toggle
   document.getElementById('hintToggle').addEventListener('click', toggleHintBar);
   document.getElementById('hintRestore').addEventListener('click', restoreHintBar);
+
+  // Refresh Button - Start Fresh
+  document.getElementById('refreshBtn').addEventListener('click', startFresh);
 
   // Settings Modal
   document.getElementById('settingsBtn').addEventListener('click', () => {

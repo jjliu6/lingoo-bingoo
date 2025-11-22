@@ -488,6 +488,19 @@ body {
   line-height: 1.5;
 }
 
+/* Ensure buttons inside chat messages are clickable */
+.chat-message .btn {
+  pointer-events: auto;
+  cursor: pointer;
+  position: relative;
+  z-index: 10;
+}
+
+.chat-message button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .exercise-item {
   background: var(--bg-color);
   padding: 10px;

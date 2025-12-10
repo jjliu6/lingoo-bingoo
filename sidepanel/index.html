@@ -21,8 +21,9 @@
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
         </button>
-        <button id="uiLanguageToggle" class="lang-toggle" title="Toggle Language">
-          <span id="currentLang">EN/中文</span>
+        <!-- Language toggle hidden - English only for now -->
+        <button id="uiLanguageToggle" class="lang-toggle" title="Toggle Language" style="display: none;">
+          <span id="currentLang">EN</span>
         </button>
         <button id="settingsBtn" class="btn-icon" title="Settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -128,7 +129,7 @@
           <hr class="divider">
 
           <div class="form-group">
-            <label for="targetLanguage">Target Language</label>
+            <label for="targetLanguage">Target Language <span class="label-hint">(language you're learning)</span></label>
             <select id="targetLanguage" class="select">
               <option value="en">English</option>
               <option value="es">Español</option>
@@ -141,7 +142,7 @@
           </div>
 
           <div class="form-group">
-            <label for="instructionLanguage">Instruction Language</label>
+            <label for="instructionLanguage">Instruction Language <span class="label-hint">(language for explanations)</span></label>
             <select id="instructionLanguage" class="select">
               <option value="en">English</option>
               <option value="zh">中文</option>
@@ -149,7 +150,7 @@
           </div>
 
           <div class="form-group">
-            <label for="difficulty">Difficulty Level</label>
+            <label for="difficulty">Difficulty Level <span class="label-hint">(your current proficiency)</span></label>
             <select id="difficulty" class="select">
               <option value="A1">A1 - Beginner</option>
               <option value="A2">A2 - Elementary</option>

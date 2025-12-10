@@ -17,38 +17,19 @@ let currentQuestionIndex = 0;
 let hintBarVisible = true;
 const ACTIVITIES_PER_PAGE = 6;
 
-// Friendly hint messages for different states
+// Friendly hint messages for different states (English only)
 const HINTS = {
-  noContent: {
-    en: ["Ready to learn? Click 'Full Page' or select text first! 📖", "Hey there! Grab some content to get started~ 🎯", "Step 1: Import content from any webpage! ✨"],
-    zh: ["准备好了吗？点击'整页内容'或选中文字开始吧！📖", "嗨~先抓取一些内容开始学习吧~ 🎯", "第一步：从网页导入内容！✨"]
-  },
-  hasContent: {
-    en: ["Nice! Now pick an activity and let's roll~ 🎲", "Content loaded! Choose your adventure above 🚀", "Great catch! Time to pick a learning activity 🎮"],
-    zh: ["太棒了！选一个学习活动开始吧~ 🎲", "内容已加载！选择上方的活动开始探索 🚀", "完美！是时候选个学习活动啦 🎮"]
-  },
-  generating: {
-    en: ["Cooking up something good... 🍳", "AI is thinking hard for you... 🧠", "Generating your exercise... ✨"],
-    zh: ["正在为你准备... 🍳", "AI正在努力思考中... 🧠", "生成练习中... ✨"]
-  },
-  exerciseReady: {
-    en: ["Click 'Start Exercise' when you're ready! 💪", "Your exercise is ready - let's go! 🏃", "Game time! Hit that start button 🎯"],
-    zh: ["准备好就点击'开始练习'！💪", "练习准备好了~开始吧！🏃", "来吧！点击开始按钮 🎯"]
-  },
-  inExercise: {
-    en: ["You got this! Click an option or type below 📝", "Take your time, no rush~ 🌟", "Trust yourself and answer! 💡"],
-    zh: ["你可以的！点击选项或在下方输入 📝", "慢慢来，不着急~ 🌟", "相信自己，大胆作答！💡"]
-  },
-  exerciseComplete: {
-    en: ["Amazing job! Save or try another activity 🎉", "You did it! What's next? 🌈", "Champion! Ready for more? 🏆"],
-    zh: ["太厉害了！保存文章或试试其他活动 🎉", "完成啦！接下来做什么？🌈", "冠军！还想继续吗？🏆"]
-  }
+  noContent: ["Ready to learn? Click 'Full Page' or select text first! 📖", "Hey there! Grab some content to get started~ 🎯", "Step 1: Import content from any webpage! ✨"],
+  hasContent: ["Nice! Now pick an activity and let's roll~ 🎲", "Content loaded! Choose your adventure above 🚀", "Great catch! Time to pick a learning activity 🎮"],
+  generating: ["Cooking up something good... 🍳", "AI is thinking hard for you... 🧠", "Generating your exercise... ✨"],
+  exerciseReady: ["Click 'Start Exercise' when you're ready! 💪", "Your exercise is ready - let's go! 🏃", "Game time! Hit that start button 🎯"],
+  inExercise: ["You got this! Click an option or type below 📝", "Take your time, no rush~ 🌟", "Trust yourself and answer! 💡"],
+  exerciseComplete: ["Amazing job! Save or try another activity 🎉", "You did it! What's next? 🌈", "Champion! Ready for more? 🏆"]
 };
 
 // Get random hint for current state
 function getRandomHint(state) {
-  const lang = currentSettings?.uiLanguage || 'en';
-  const hints = HINTS[state]?.[lang] || HINTS.noContent.en;
+  const hints = HINTS[state] || HINTS.noContent;
   return hints[Math.floor(Math.random() * hints.length)];
 }
 
@@ -163,7 +144,7 @@ function startFresh() {
   // Update hint
   updateHint('noContent');
 
-  showToast(currentSettings.uiLanguage === 'en' ? 'Ready for new session!' : '准备开始新的学习！', 'success');
+  showToast('Ready for new session!', 'success');
 }
 
 // Load settings from storage
@@ -224,7 +205,7 @@ function buildActivityList() {
   // Create full list with all activities
   let fullList = [
     ...builtInActivities.map(a => ({ ...a, type: 'builtin' })),
-    ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt }))
+    ...customActivities.map((a, i) => ({ id: `custom_${i}`, name: a.name, type: 'custom', prompt: a.prompt, lightweight: false }))
   ];
 
   // Apply custom order if exists
@@ -423,14 +404,22 @@ function renderCarousel() {
   pageActivities.forEach(activity => {
     const btn = document.createElement('button');
     btn.className = 'activity-btn';
+    if (activity.lightweight) {
+      btn.classList.add('lightweight');
+    }
     if (selectedActivity === activity.id) {
       btn.classList.add('selected');
     }
     if (!currentContent) {
       btn.disabled = true;
     }
-    btn.textContent = activity.name;
-    btn.title = activity.name;
+    // Add lightning icon for lightweight activities
+    btn.innerHTML = activity.lightweight
+      ? `<span class="quick-icon">⚡</span>${activity.name}`
+      : activity.name;
+    btn.title = activity.lightweight
+      ? `${activity.name} (Quick read - no quiz)`
+      : activity.name;
     btn.addEventListener('click', () => handleActivityClick(activity));
     track.appendChild(btn);
   });
@@ -704,15 +693,10 @@ function setupEventListeners() {
   });
 }
 
-// Toggle UI language
+// Toggle UI language (disabled - English only for now)
 async function toggleUILanguage() {
-  const newLang = currentSettings.uiLanguage === 'en' ? 'zh' : 'en';
-  currentSettings.uiLanguage = newLang;
-  await updateSettings({ uiLanguage: newLang });
-  await loadTranslations(newLang);
-  updateUILanguageButton();
-  applyTranslations();
-  showToast(newLang === 'en' ? 'Switched to English' : '已切换到中文');
+  // Language toggle disabled - always use English
+  showToast('English only mode', 'info');
 }
 
 // Apply translations to UI elements
@@ -755,9 +739,7 @@ function applyTranslations() {
   // Chat input placeholder
   const chatInput = document.getElementById('chatInput');
   if (chatInput) {
-    chatInput.placeholder = currentSettings.uiLanguage === 'en'
-      ? 'Type your answer or message...'
-      : '输入答案或消息...';
+    chatInput.placeholder = 'Type your answer or message...';
   }
 
   // Send button
@@ -767,25 +749,23 @@ function applyTranslations() {
   // Add custom activity modal
   const addActivityTitle = document.querySelector('#addActivityModal .modal-title');
   if (addActivityTitle) {
-    addActivityTitle.textContent = currentSettings.uiLanguage === 'en'
-      ? 'Add Custom Activity'
-      : '添加自定义活动';
+    addActivityTitle.textContent = 'Add Custom Activity';
   }
 
   const saveCustomBtn = document.getElementById('saveCustomActivityBtn');
   if (saveCustomBtn) {
-    saveCustomBtn.textContent = currentSettings.uiLanguage === 'en' ? 'Save Activity' : '保存活动';
+    saveCustomBtn.textContent = 'Save Activity';
   }
 
   // Activity manager buttons
   const addCustomBtn = document.getElementById('addCustomActivityBtn');
   if (addCustomBtn) {
-    addCustomBtn.textContent = currentSettings.uiLanguage === 'en' ? '+ Add Custom' : '+ 添加自定义';
+    addCustomBtn.textContent = '+ Add Custom';
   }
 
   const resetBtn = document.getElementById('resetActivitiesBtn');
   if (resetBtn) {
-    resetBtn.textContent = currentSettings.uiLanguage === 'en' ? 'Reset Order' : '重置顺序';
+    resetBtn.textContent = 'Reset Order';
   }
 }
 
@@ -1018,6 +998,12 @@ function displayExerciseInChat(exercise) {
     return;
   }
 
+  // Check if this is a lightweight activity (no quiz, just content to read)
+  if (exercise.lightweight === true && exercise.content && Array.isArray(exercise.content)) {
+    displayLightweightActivity(exercise);
+    return;
+  }
+
   // Ensure items is an array
   if (!exercise.items || !Array.isArray(exercise.items)) {
     exercise.items = [];
@@ -1051,6 +1037,33 @@ function displayExerciseInChat(exercise) {
 
   addChatMessage('system', introHtml);
   updateHint('exerciseReady');
+}
+
+// Display lightweight activity (no quiz, just readable content)
+function displayLightweightActivity(activity) {
+  let html = `<div class="lightweight-activity">
+    <h3>${activity.activityName || 'Quick Learn'} ⚡</h3>
+    <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">Quick read • No quiz needed</p>
+    <div class="lightweight-content">`;
+
+  activity.content.forEach((item, index) => {
+    html += `
+      <div class="lightweight-item">
+        <div class="lightweight-title">${item.title || ''}</div>
+        ${item.subtitle ? `<div class="lightweight-subtitle">${item.subtitle}</div>` : ''}
+        ${item.description ? `<div class="lightweight-description">${item.description}</div>` : ''}
+      </div>`;
+  });
+
+  html += `</div>
+    <div class="lightweight-actions" style="margin-top: 16px;">
+      <button class="btn btn-secondary btn-sm" data-action="clearChat">Try Another Activity</button>
+      <button class="btn btn-primary btn-sm" data-action="saveCurrentContent">Save Article</button>
+    </div>
+  </div>`;
+
+  addChatMessage('system', html);
+  updateHint('exerciseComplete');
 }
 
 // Start the exercise - show first question

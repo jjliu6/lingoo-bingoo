@@ -337,6 +337,29 @@ body {
   cursor: not-allowed;
 }
 
+.activity-btn.lightweight {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.activity-btn.lightweight:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
+  border-color: #d97706;
+  color: #78350f;
+}
+
+.activity-btn.lightweight.selected {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border-color: #b45309;
+}
+
+.quick-icon {
+  margin-right: 3px;
+  font-size: 10px;
+}
+
 .carousel-indicator {
   display: flex;
   justify-content: center;
@@ -566,6 +589,12 @@ body {
   font-weight: 500;
   margin-bottom: 4px;
   font-size: 12px;
+}
+
+.label-hint {
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-size: 11px;
 }
 
 .input, .select, .textarea {
@@ -973,4 +1002,54 @@ body {
   gap: 8px;
   justify-content: center;
   margin-top: 12px;
+}
+
+/* Lightweight Activity Styles */
+.lightweight-activity {
+  padding: 4px;
+}
+
+.lightweight-activity h3 {
+  color: var(--primary-color);
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.lightweight-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lightweight-item {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-radius: var(--radius);
+  padding: 12px;
+  border-left: 3px solid var(--primary-color);
+}
+
+.lightweight-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 4px;
+}
+
+.lightweight-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  font-style: italic;
+}
+
+.lightweight-description {
+  font-size: 12px;
+  color: #374151;
+  line-height: 1.5;
+}
+
+.lightweight-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }

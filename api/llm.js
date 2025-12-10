@@ -1,6 +1,65 @@
 // LLM API integration for generating language learning activities
 
 const ACTIVITY_PROMPTS = {
+  // ============ LIGHTWEIGHT ACTIVITIES (Quick & Easy) ============
+  keyWords: {
+    name: 'Key Words',
+    lightweight: true,
+    prompt: `You are a vocabulary expert helping learners quickly pick up key terms.
+
+TASK: Extract 5 KEY WORDS or CONCEPTS from the content - things worth knowing how to say in the target language.
+
+For each word/concept:
+1. The term in BOTH source language and target language
+2. A BRIEF explanation (1 sentence max)
+3. An example phrase showing natural usage
+
+TARGET LANGUAGE: {{TARGET_LANGUAGE}}
+INSTRUCTION LANGUAGE: {{INSTRUCTION_LANGUAGE}}
+CEFR LEVEL: {{DIFFICULTY_LEVEL}}
+
+Keep it SIMPLE and SCANNABLE - users should grasp everything in under 1 minute.`
+  },
+
+  talkAboutIt: {
+    name: 'Talk About It',
+    lightweight: true,
+    prompt: `You are a conversation coach helping learners discuss topics naturally.
+
+TASK: Create 3-4 simple CONVERSATION STARTERS to help users discuss this article's main topic with friends.
+
+For each starter:
+1. A natural question or statement in the TARGET LANGUAGE
+2. Translation in instruction language
+3. 2-3 useful vocabulary words for discussing this topic
+
+TARGET LANGUAGE: {{TARGET_LANGUAGE}}
+INSTRUCTION LANGUAGE: {{INSTRUCTION_LANGUAGE}}
+CEFR LEVEL: {{DIFFICULTY_LEVEL}}
+
+Keep it CASUAL and PRACTICAL - like chatting with a friend about something you read.`
+  },
+
+  quickFacts: {
+    name: 'Quick Facts',
+    lightweight: true,
+    prompt: `You are helping learners absorb information while learning language.
+
+TASK: Summarize 3-4 KEY FACTS from this content in BOTH the source language and target language.
+
+For each fact:
+1. The fact in simple target language (appropriate for the level)
+2. Translation in instruction language
+3. One useful word/phrase highlighted
+
+TARGET LANGUAGE: {{TARGET_LANGUAGE}}
+INSTRUCTION LANGUAGE: {{INSTRUCTION_LANGUAGE}}
+CEFR LEVEL: {{DIFFICULTY_LEVEL}}
+
+Keep facts SHORT and MEMORABLE - like flashcards.`
+  },
+
+  // ============ TRADITIONAL ACTIVITIES (More Detailed) ============
   keywordDrill: {
     name: 'Keyword Drill',
     prompt: `You are an experienced vocabulary acquisition specialist with 20 years of teaching.
@@ -584,6 +643,7 @@ export async function generateActivity(params) {
   }
 
   const activityConfig = ACTIVITY_PROMPTS[activityType];
+  const isLightweight = activityConfig.lightweight === true;
 
   // Replace placeholders in the activity prompt
   const activityPrompt = activityConfig.prompt
@@ -591,7 +651,39 @@ export async function generateActivity(params) {
     .replace(/\{\{INSTRUCTION_LANGUAGE\}\}/g, instructionLanguage)
     .replace(/\{\{DIFFICULTY_LEVEL\}\}/g, difficulty);
 
-  const prompt = `${activityPrompt}
+  // Different prompt format for lightweight vs traditional activities
+  let prompt;
+
+  if (isLightweight) {
+    prompt = `${activityPrompt}
+
+SOURCE CONTENT (in ${sourceLanguage}):
+${content.substring(0, 3500)}
+
+CRITICAL OUTPUT REQUIREMENTS:
+1. Return ONLY valid JSON - no markdown, no \`\`\`, no explanation before or after
+2. This is a LIGHTWEIGHT activity - NO quiz questions needed
+3. Generate content that can be READ in under 1 minute
+4. All text should be bilingual where appropriate
+
+EXACT JSON FORMAT REQUIRED:
+{
+  "activityType": "${activityType}",
+  "activityName": "${activityConfig.name}",
+  "difficulty": "${difficulty}",
+  "lightweight": true,
+  "content": [
+    {
+      "title": "Word/phrase in target language",
+      "subtitle": "Translation or source language equivalent",
+      "description": "Brief explanation or example usage"
+    }
+  ]
+}
+
+IMPORTANT: Generate 3-5 content items. Start your response with { and end with }`;
+  } else {
+    prompt = `${activityPrompt}
 
 SOURCE CONTENT (in ${sourceLanguage}):
 ${content.substring(0, 3500)}
@@ -630,6 +722,7 @@ EXACT JSON FORMAT REQUIRED:
 }
 
 IMPORTANT: Generate 5-6 items. Start your response with { and end with }`;
+  }
 
   try {
     const response = await fetch(
@@ -693,10 +786,26 @@ IMPORTANT: Generate 5-6 items. Start your response with { and end with }`;
 
 /**
  * Get the list of available activity types
+ * Lightweight activities are listed first, followed by traditional activities
  */
 export function getActivityTypes() {
-  return Object.entries(ACTIVITY_PROMPTS).map(([key, value]) => ({
+  const activities = Object.entries(ACTIVITY_PROMPTS).map(([key, value]) => ({
     id: key,
-    name: value.name
+    name: value.name,
+    lightweight: value.lightweight || false
   }));
+
+  // Sort: lightweight activities first, then traditional
+  return activities.sort((a, b) => {
+    if (a.lightweight && !b.lightweight) return -1;
+    if (!a.lightweight && b.lightweight) return 1;
+    return 0;
+  });
+}
+
+/**
+ * Check if an activity type is lightweight
+ */
+export function isLightweightActivity(activityType) {
+  return ACTIVITY_PROMPTS[activityType]?.lightweight === true;
 }

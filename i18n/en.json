@@ -40,6 +40,9 @@
   "activities": {
     "title": "Learning Activities",
     "generating": "Generating...",
+    "keyWords": "Key Words",
+    "talkAboutIt": "Talk About It",
+    "quickFacts": "Quick Facts",
     "keywordDrill": "Keyword Drill",
     "paraphrasing": "Paraphrasing",
     "synonymMatching": "Synonym Matching",

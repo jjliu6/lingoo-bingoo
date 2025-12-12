@@ -1,4 +1,4 @@
-// Background service worker for Lingo Bingo
+// Background service worker for Lingoo Bingoo
 
 // Open side panel when extension icon is clicked
 chrome.action.onClicked.addListener((tab) => {

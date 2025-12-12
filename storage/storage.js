@@ -1,4 +1,5 @@
-// Storage management module for Lingo Bingo
+// Storage management module for Lingoo Bingoo
+import { checkPermission } from '../subscription/subscription.js';
 
 /**
  * Generate a UUID for saved items
@@ -16,8 +17,15 @@ function generateUUID() {
  * Save extracted content to storage
  * @param {Object} content - The content object to save
  * @returns {Promise<Object>} - The saved item with ID and timestamp
+ * @throws {Error} - If user doesn't have permission to save
  */
 export async function saveContent(content) {
+  // Check if user has permission to save history
+  const permission = await checkPermission('saveHistory');
+  if (!permission.allowed) {
+    throw new Error(permission.reason);
+  }
+
   const savedItem = {
     id: generateUUID(),
     title: content.title || 'Untitled',

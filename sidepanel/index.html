@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lingo Bingo</title>
+  <title>Lingoo Bingoo</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,7 +11,8 @@
     <!-- Header -->
     <header class="header">
       <div class="header-left">
-        <h1 class="app-title">Lingo Bingo</h1>
+        <h1 class="app-title">Lingoo Bingoo</h1>
+        <span id="usageStatus" class="usage-badge" title="Daily exercises remaining">-/-</span>
       </div>
       <div class="header-right">
         <button id="refreshBtn" class="btn-icon" title="Start Fresh">
@@ -84,7 +85,7 @@
       <section class="chat-container" id="chatContainer">
         <div class="chat-messages" id="chatMessages">
           <div class="chat-welcome">
-            <p><strong>Welcome to Lingo Bingo!</strong></p>
+            <p><strong>Welcome to Lingoo Bingoo!</strong></p>
             <p>1. Import content (Full Page or Selected)</p>
             <p>2. Click an activity to generate exercise</p>
             <p>3. Interact with exercises below</p>
@@ -107,6 +108,20 @@
           <button id="closeSettingsBtn" class="btn-icon">&times;</button>
         </div>
         <div class="modal-body">
+          <!-- Subscription Info -->
+          <div class="subscription-info" id="subscriptionInfo">
+            <div class="subscription-tier">
+              <span class="tier-badge" id="tierBadge">Free</span>
+              <span class="tier-usage" id="tierUsage">1/1 today</span>
+            </div>
+            <div class="subscription-features" id="subscriptionFeatures">
+              <!-- Features will be populated dynamically -->
+            </div>
+            <button id="upgradeBtn" class="btn btn-primary btn-sm btn-full">Upgrade Plan</button>
+          </div>
+
+          <hr class="divider">
+
           <div class="form-group">
             <label for="apiKeyInput">Google AI API Key</label>
             <input type="password" id="apiKeyInput" class="input" placeholder="Enter your Google AI API key">

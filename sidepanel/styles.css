@@ -47,6 +47,11 @@ body {
   flex-shrink: 0;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
 .app-title {
   font-size: 16px;
   font-weight: 700;
@@ -1052,4 +1057,81 @@ body {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Subscription Styles */
+.usage-badge {
+  display: inline-block;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 8px;
+}
+
+.subscription-info {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.subscription-tier {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.tier-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tier-badge.tier-free {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.tier-badge.tier-basic {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.tier-badge.tier-pro {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #78350f;
+}
+
+.tier-usage {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.subscription-features {
+  margin: 10px 0;
+}
+
+.feature-item {
+  font-size: 11px;
+  color: var(--text-color);
+  padding: 3px 0;
+  line-height: 1.5;
+}
+
+.feature-item::before {
+  content: '✓ ';
+  color: var(--success-color);
+  font-weight: 700;
+  margin-right: 4px;
 }

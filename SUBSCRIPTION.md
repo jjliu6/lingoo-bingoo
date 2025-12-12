@@ -1,4 +1,4 @@
-# Lingo Bingo - Subscription & Pricing
+# Lingoo Bingoo - Subscription & Pricing
 
 ## 付费层级 Pricing Tiers
 

@@ -1,4 +1,4 @@
-// Subscription and pricing management for Lingo Bingo
+// Subscription and pricing management for Lingoo Bingoo
 
 // Pricing tiers configuration
 export const SUBSCRIPTION_TIERS = {

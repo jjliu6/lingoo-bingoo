@@ -1,4 +1,4 @@
-// Storage management module for Lingo Bingo
+// Storage management module for Lingoo Bingoo
 import { checkPermission } from '../subscription/subscription.js';
 
 /**

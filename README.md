@@ -1,4 +1,4 @@
-# Lingo Bingo - Chrome Extension
+# Lingoo Bingoo - Chrome Extension
 
 Convert any webpage into AI-generated, personalized language-learning activities (A1–C2).
 
@@ -35,7 +35,7 @@ Convert any webpage into AI-generated, personalized language-learning activities
 
 ## Setup
 
-1. Click the Lingo Bingo icon in your Chrome toolbar to open the side panel
+1. Click the Lingoo Bingoo icon in your Chrome toolbar to open the side panel
 2. Click the settings icon (gear) in the top right
 3. Enter your Google AI API key (get one at https://aistudio.google.com/app/apikey)
 4. Click "Save Settings"
@@ -43,7 +43,7 @@ Convert any webpage into AI-generated, personalized language-learning activities
 ## Usage
 
 1. Navigate to any webpage with text content
-2. Open the Lingo Bingo side panel
+2. Open the Lingoo Bingoo side panel
 3. Click "Use Current Page" to extract the content
 4. Select your target language (language for exercises)
 5. Select your instruction language (language for explanations)

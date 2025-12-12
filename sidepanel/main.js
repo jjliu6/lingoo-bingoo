@@ -1,4 +1,4 @@
-// Lingo Bingo - Carousel-Based UI with Chat Input
+// Lingoo Bingoo - Carousel-Based UI with Chat Input
 import { detectLanguage, getSupportedLanguages } from '../utils/languageDetection.js';
 import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings, getActivityPreferences, saveActivityPreferences } from '../storage/storage.js';
 import { generateActivity, getActivityTypes } from '../api/llm.js';
@@ -135,7 +135,7 @@ function startFresh() {
   // Clear chat
   const chatMessages = document.getElementById('chatMessages');
   chatMessages.innerHTML = `<div class="chat-welcome">
-    <p><strong>Welcome to Lingo Bingo!</strong></p>
+    <p><strong>Welcome to Lingoo Bingoo!</strong></p>
     <p>1. Import content (Full Page or Selected)</p>
     <p>2. Click an activity to generate exercise</p>
     <p>3. Interact with exercises below</p>

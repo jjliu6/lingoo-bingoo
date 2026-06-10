@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+*.pem
+
+# Build / packaging artifacts
+*.crx
+*.zip
+dist/
+build/
+
+# Dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

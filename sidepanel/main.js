@@ -2,7 +2,6 @@
 import { detectLanguage, getSupportedLanguages } from '../utils/languageDetection.js';
 import { saveContent, getSavedItems, deleteSavedItem, getSettings, updateSettings, getActivityPreferences, saveActivityPreferences } from '../storage/storage.js';
 import { generateActivity, getActivityTypes } from '../api/llm.js';
-import { getUserSubscription, getRemainingExercises, checkPermission, incrementUsage, getUpgradeMessage, getTierDetails } from '../subscription/subscription.js';
 
 // State
 let currentContent = null;
@@ -56,8 +55,6 @@ async function init() {
   applyTranslations();
   updateHint('noContent');
   await loadSavedArticles();
-  await updateRemainingDisplay();
-  await updateSubscriptionDisplay();
 }
 
 // Load hint bar visibility preference
@@ -465,31 +462,8 @@ async function handleActivityClick(activity) {
     return;
   }
 
-  // Check usage permission
-  const permission = await checkPermission('generateExercise');
-  if (!permission.allowed) {
-    const upgradeMsg = getUpgradeMessage(permission.reason, currentSettings.uiLanguage);
-    addChatMessage('system', `
-      <div style="padding: 12px; background: var(--error-bg, #fee); border-left: 3px solid var(--error-color);">
-        <p><strong>⚠️ ${permission.reason}</strong></p>
-        <p style="margin-top: 8px;">${upgradeMsg}</p>
-        <button class="btn btn-primary btn-sm" onclick="window.open('https://lingobingo.com/pricing', '_blank')" style="margin-top: 8px;">
-          ${currentSettings.uiLanguage === 'en' ? 'View Plans' : '查看套餐'}
-        </button>
-      </div>
-    `);
-    showToast(permission.reason, 'error');
-    return;
-  }
-
   selectedActivity = activity.id;
   renderCarousel();
-
-  // Show remaining exercises
-  const remaining = permission.remaining;
-  if (remaining !== undefined && remaining <= 5) {
-    showToast(`${remaining} exercises remaining today`, 'info');
-  }
 
   // Generate exercise immediately
   addChatMessage('loading', '<div class="spinner-small"></div> Generating ' + activity.name + '...');
@@ -512,9 +486,6 @@ async function handleActivityClick(activity) {
         modelName: currentSettings.modelName
       });
     }
-
-    // Increment usage count after successful generation
-    await incrementUsage();
 
     removeLastChatMessage();
     displayExerciseInChat(exercise);
@@ -571,10 +542,10 @@ Remember: ONLY JSON, nothing else!`;
 
   const modelName = currentSettings.modelName || 'gemini-2.5-flash';
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': currentSettings.apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
@@ -662,16 +633,10 @@ function setupEventListeners() {
   // Settings Modal
   document.getElementById('settingsBtn').addEventListener('click', () => {
     renderActivityManager();
-    updateSubscriptionDisplay();
     openModal('settingsModal');
   });
   document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
   document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
-
-  // Upgrade button
-  document.getElementById('upgradeBtn').addEventListener('click', () => {
-    window.open('https://lingobingo.com/pricing', '_blank');
-  });
 
   // Add Custom Activity Modal
   document.getElementById('addCustomActivityBtn').addEventListener('click', () => openModal('addActivityModal'));
@@ -872,10 +837,10 @@ Keep your response brief and focused. Format in simple HTML (use <p>, <strong>, 
 
   const modelName = currentSettings.modelName || 'gemini-2.5-flash';
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${currentSettings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': currentSettings.apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
@@ -1298,86 +1263,9 @@ window.saveCurrentContent = async function() {
     await loadSavedArticles();
   } catch (error) {
     console.error('Error saving content:', error);
-
-    // Check if it's a permission error
-    if (error.message.includes('not available') || error.message.includes('Free tier')) {
-      const upgradeMsg = getUpgradeMessage(error.message, currentSettings.uiLanguage);
-      addChatMessage('system', `
-        <div style="padding: 12px; background: var(--error-bg, #fee); border-left: 3px solid var(--error-color);">
-          <p><strong>⚠️ ${error.message}</strong></p>
-          <p style="margin-top: 8px;">${upgradeMsg}</p>
-          <button class="btn btn-primary btn-sm" onclick="window.open('https://lingobingo.com/pricing', '_blank')" style="margin-top: 8px;">
-            ${currentSettings.uiLanguage === 'en' ? 'View Plans' : '查看套餐'}
-          </button>
-        </div>
-      `);
-    }
-
     showToast(error.message || 'Failed to save', 'error');
   }
 };
-
-// Update remaining exercises display
-async function updateRemainingDisplay() {
-  const remaining = await getRemainingExercises();
-  const subscription = await getUserSubscription();
-  const tier = getTierDetails(subscription.tier);
-
-  // Update status bar if exists
-  const statusElement = document.getElementById('usageStatus');
-  if (statusElement && tier) {
-    statusElement.textContent = currentSettings.uiLanguage === 'en'
-      ? `${remaining}/${tier.dailyLimit} today`
-      : `今日 ${remaining}/${tier.dailyLimit}`;
-  }
-}
-
-// Update subscription display in settings
-async function updateSubscriptionDisplay() {
-  const subscription = await getUserSubscription();
-  const tier = getTierDetails(subscription.tier);
-  const remaining = await getRemainingExercises();
-  const lang = currentSettings.uiLanguage;
-
-  if (!tier) return;
-
-  // Update tier badge
-  const tierBadge = document.getElementById('tierBadge');
-  if (tierBadge) {
-    tierBadge.textContent = lang === 'en' ? tier.name : tier.nameZh;
-    tierBadge.className = `tier-badge tier-${tier.id}`;
-  }
-
-  // Update usage
-  const tierUsage = document.getElementById('tierUsage');
-  if (tierUsage) {
-    tierUsage.textContent = lang === 'en'
-      ? `${remaining}/${tier.dailyLimit} exercises today`
-      : `今日 ${remaining}/${tier.dailyLimit} 次练习`;
-  }
-
-  // Update features list
-  const featuresContainer = document.getElementById('subscriptionFeatures');
-  if (featuresContainer) {
-    const features = tier.displayFeatures[lang] || tier.displayFeatures.en;
-    featuresContainer.innerHTML = features.map(f =>
-      `<div class="feature-item">✓ ${f}</div>`
-    ).join('');
-  }
-
-  // Update upgrade button
-  const upgradeBtn = document.getElementById('upgradeBtn');
-  if (upgradeBtn) {
-    if (tier.id === 'pro') {
-      upgradeBtn.style.display = 'none';
-    } else {
-      upgradeBtn.style.display = 'block';
-      upgradeBtn.textContent = lang === 'en'
-        ? (tier.id === 'free' ? 'Upgrade to Basic or Pro' : 'Upgrade to Pro')
-        : (tier.id === 'free' ? '升级至基础版或专业版' : '升级至专业版');
-    }
-  }
-}
 
 // Save custom activity
 async function saveCustomActivityHandler() {
@@ -1389,19 +1277,6 @@ async function saveCustomActivityHandler() {
     return;
   }
 
-  // Check permission to add custom activity
-  const permission = await checkPermission('addCustomActivity');
-  if (!permission.allowed) {
-    const upgradeMsg = getUpgradeMessage(permission.reason, currentSettings.uiLanguage);
-    showToast(permission.reason, 'error');
-
-    // Show upgrade modal/message
-    if (confirm(upgradeMsg + '\n\n' + (currentSettings.uiLanguage === 'en' ? 'Go to pricing page?' : '前往定价页面？'))) {
-      window.open('https://lingobingo.com/pricing', '_blank');
-    }
-    return;
-  }
-
   customActivities.push({ name, prompt });
   await saveActivityPreferencesData();
 
@@ -1409,11 +1284,8 @@ async function saveCustomActivityHandler() {
   document.getElementById('customActivityPrompt').value = '';
   closeModal('addActivityModal');
 
-  const remaining = permission.remaining !== undefined ? permission.remaining : '∞';
   showToast(
-    currentSettings.uiLanguage === 'en'
-      ? `Custom activity added (${remaining} slots remaining)`
-      : `已添加自定义活动（剩余 ${remaining} 个位置）`,
+    currentSettings.uiLanguage === 'en' ? 'Custom activity added' : '已添加自定义活动',
     'success'
   );
 }
